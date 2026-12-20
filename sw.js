@@ -3,8 +3,14 @@
    itself is network-first (so updates reach players); local assets are
    cache-first. No external resources exist — three.js is vendored.
    v1: first publish. v2: shadow-hole fix (normalBias + contact blob),
-   40px top-bar shift, version stamp on the initial page. */
-var CACHE = "rolling-christmas-v2";
+   40px top-bar shift, version stamp on the initial page. v3: candles and
+   decor rollable, weighted items, simplified top bar, patterned layouts +
+   big set pieces + animatronic elves, bottom-menu clearance, top-bar
+   progress back, per-biome starting views + 2.3s fly-through, coiled
+   garlands unfurling to max 6 drapes, tree-only lighting effects,
+   topper pick from a ring of 10 with cinematic fly-up, toy-train
+   roll-up fix, decluttered topper selection. */
+var CACHE = "rolling-christmas-v3";
 var SHELL = [
   "./",
   "./index.html",

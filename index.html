@@ -29,7 +29,15 @@
   body {
     font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
     color:#fff8ec;
-    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    /* Bottom inset: the home-indicator safe area, or — in artifact
+       mode — the host's floating bottom menu bar, which overlays
+       the page and reports its height as --bottom-padding. Every
+       bottom-anchored control and centred card stays above this
+       line so nothing hides or becomes untappable behind that bar.
+       Outside artifact mode --bottom-padding is unset and this is
+       just the safe area, as before. */
+    --bottom-inset: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    padding-bottom: var(--bottom-inset);
   }
   #game { position:fixed; inset:0; touch-action:none; }
   #game canvas { display:block; touch-action:none;
@@ -47,15 +55,23 @@
     background:rgba(16,42,33,.82); border:2px solid rgba(255,214,140,.55);
     border-radius:999px; padding:7px 16px 9px; text-align:center;
     box-shadow:0 6px 22px rgba(0,0,0,.35); backdrop-filter:blur(6px);
-    min-width:min(92vw, 300px);
+    max-width:min(92vw, 420px);
   }
-  #hudMain { font-size:19px; font-weight:800; letter-spacing:.02em; line-height:1.15; white-space:nowrap; }
-  #hudMain .count { color:#ffd68c; font-variant-numeric:tabular-nums; }
-  #hudSub { font-size:12.5px; font-weight:600; color:#cfe8d8; white-space:nowrap; }
-  #hudSub .arrow { display:inline-block; color:#ffd68c; transition:transform .12s linear; }
-  #progressWrap { height:6px; border-radius:99px; background:rgba(255,255,255,.18); margin-top:6px; overflow:hidden; }
+  /* the top bar shows three things: ball size, progress toward
+     clearing the level (count/goal + a slim bar), and the item
+     just rolled up */
+  #hudMain { font-size:19px; font-weight:800; letter-spacing:.02em; line-height:1.15;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #hudMain .plus { color:#ffd68c; }
+  #hudMain .ballSize { color:#ffd68c; }
+  #hudMain .count { font-variant-numeric:tabular-nums; }
+  #hudMain .count .goal { opacity:.65; font-weight:700; }
+  #hudMain .sep { opacity:.55; font-weight:600; }
+  #progressTrack { height:6px; margin-top:6px; border-radius:99px;
+    background:rgba(255,255,255,.16); overflow:hidden; }
   #progressBar { height:100%; width:0%; border-radius:99px;
-    background:repeating-linear-gradient(45deg,#e2453c 0 10px,#fff3e0 10px 20px); transition:width .25s ease; }
+    background:repeating-linear-gradient(-45deg,#e2453c 0 10px,#fff3d6 10px 20px);
+    transition:width .25s ease; }
   #boostWrap { display:none; align-items:center; gap:7px; margin-top:6px;
     font-size:12px; font-weight:900; letter-spacing:.06em; color:#ffd68c; }
   #boostWrap.on { display:flex; }
@@ -81,7 +97,7 @@
   #hud.pop { animation:hudPop .28s ease; }
 
   #toast {
-    position:fixed; left:50%; bottom:calc(108px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    position:fixed; left:50%; bottom:calc(108px + var(--bottom-inset));
     transform:translateX(-50%) translateY(8px); z-index:11; pointer-events:none;
     background:rgba(120,26,24,.92); border:2px solid #ffb3ab; color:#fff3ec;
     font-weight:800; font-size:15px; padding:8px 16px; border-radius:999px;
@@ -101,9 +117,9 @@
   /* sits above the hamburger; compact enough that title, levels,
      detail, Start Rolling and the hint all fit one phone screen
      with no scrolling */
-  #startCard { bottom:calc(70px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  #startCard { bottom:calc(70px + var(--bottom-inset));
     transform:translateX(-50%); width:min(94vw, 540px); padding:14px 16px 12px;
-    max-height:calc(100dvh - 84px - max(env(safe-area-inset-top,0px), 0px)); overflow-y:auto; }
+    max-height:calc(100dvh - 84px - max(env(safe-area-inset-top,0px), 0px) - var(--bottom-inset)); overflow-y:auto; }
   #startCard h1 { margin:0; font-size:28px; font-weight:900; letter-spacing:.01em; color:#fff3d6;
     text-shadow:0 3px 0 #a52a24; line-height:1.1; }
   #startCard .sub { margin:2px 0 8px; font-size:13px; font-weight:700; color:#cfe8d8; line-height:1.3; }
@@ -130,12 +146,16 @@
   .keysHint { margin-top:8px; font-size:11.5px; color:#9fc7ae; font-weight:600; padding:0 6px; line-height:1.35; }
   .versionStamp { margin-top:6px; font-size:11px; color:#7fae93; font-weight:600; letter-spacing:.03em; }
 
-  #inventoryCard { top:50%; transform:translate(-50%,-50%); max-height:88dvh; overflow-y:auto; }
+  #inventoryCard { top:calc((100dvh - var(--bottom-inset)) / 2);
+    transform:translate(-50%,-50%);
+    max-height:min(88dvh, calc(100dvh - var(--bottom-inset) - 24px));
+    overflow-y:auto; }
 
   /* ---------- Info: help + model viewer in one panel ---------- */
-  #infoCard { top:50%; transform:translate(-50%,-50%); z-index:40;
+  #infoCard { top:calc((100dvh - var(--bottom-inset)) / 2);
+    transform:translate(-50%,-50%); z-index:40;
     width:min(94vw, 430px); padding:14px 16px 12px;
-    max-height:calc(100dvh - 24px - max(env(safe-area-inset-top,0px),0px));
+    max-height:calc(100dvh - 24px - var(--bottom-inset) - max(env(safe-area-inset-top,0px),0px));
     overflow-y:auto; }
   #infoCard h2 { margin:0 0 8px; font-size:22px; font-weight:900; color:#fff3d6;
     text-shadow:0 2px 0 #a52a24; }
@@ -185,7 +205,7 @@
 
   /* ---------- Menu (lower right) ---------- */
   #menuWrap { position:fixed; z-index:30;
-    right:14px; bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    right:14px; bottom:calc(14px + var(--bottom-inset));
     display:flex; align-items:center; gap:8px;
     max-width:calc(100vw - 28px); }
   #menuBtn { width:48px; height:48px; border-radius:50%; border:2px solid rgba(255,214,140,.7);
@@ -210,7 +230,7 @@
 
   /* ---------- Viewer / decorating bars ---------- */
   #viewerBar { position:fixed; z-index:15; left:14px;
-    bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    bottom:calc(14px + var(--bottom-inset));
     display:flex; flex-direction:column; gap:7px; align-items:flex-start; max-width:calc(100vw - 90px); }
   #viewerHint { font-size:12.5px; font-weight:700; color:#e8f5ec; background:rgba(16,42,33,.75);
     border-radius:999px; padding:5px 12px; pointer-events:none; }
@@ -220,7 +240,27 @@
     box-shadow:0 5px 14px rgba(0,0,0,.35); }
   .pillBtn:active { background:rgba(38,84,62,.95); }
   #skipBtn { position:fixed; z-index:15; left:14px;
-    bottom:calc(14px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+    bottom:calc(14px + var(--bottom-inset)); }
+  /* tree-topper pick: no buttons — just the centred name and a
+     gesture hint, clear of the hamburger and the artifact host's
+     bottom menu (via --bottom-inset). The scene itself dims
+     (topperDim in the script) so the ring of choices pops. */
+  #topperBar { position:fixed; z-index:15; left:50%;
+    transform:translateX(-50%);
+    bottom:calc(78px + var(--bottom-inset));
+    display:flex; flex-direction:column; gap:6px; align-items:center;
+    text-align:center; max-width:min(92vw, 420px); pointer-events:none; }
+  #topperName { font-size:17px; font-weight:900; color:#ffd68c;
+    background:rgba(16,42,33,.88); border:2px solid rgba(255,214,140,.7);
+    border-radius:999px; padding:7px 18px; white-space:nowrap;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis;
+    box-shadow:0 6px 22px rgba(0,0,0,.45); }
+  #topperHint { font-size:12.5px; font-weight:700;
+    color:rgba(255,243,214,.85); text-shadow:0 1px 6px rgba(0,0,0,.85);
+    white-space:nowrap; }
+  /* while picking, even the hamburger steps back */
+  #menuBtn { transition:opacity .45s ease; }
+  body.topperPick #menuBtn { opacity:.35; }
 
   /* ---------- Joystick ---------- */
   #joyBase, #joyNub { position:fixed; z-index:9; border-radius:50%; pointer-events:none; display:none; }
@@ -230,7 +270,7 @@
     border:2.5px solid rgba(255,255,255,.8); transform:translate(-50%,-50%);
     box-shadow:0 4px 12px rgba(0,0,0,.35); }
 
-  #errBox { position:fixed; inset:auto 12px 12px 12px; z-index:99; display:none;
+  #errBox { position:fixed; inset:auto 12px calc(12px + var(--bottom-inset)) 12px; z-index:99; display:none;
     background:#5c1410; color:#ffe9e5; border:2px solid #ffb3ab; border-radius:14px;
     padding:12px 14px; font-size:13px; font-weight:600; white-space:pre-wrap; }
   @media (max-width:480px) {
@@ -269,10 +309,8 @@
 <div id="game"></div>
 
 <div id="hud" class="hidden">
-  <div id="hudMain"><span class="count" id="hudCount">0</span> / <span id="hudGoal">100</span></div>
-  <div id="hudSub"><span id="hudBall">⌀25cm</span><span id="hudRollsWrap"> · vol≤<span id="hudMax">8cm</span> · long≤<span id="hudLong">21cm</span></span>
-    <span id="hudNextWrap"> · <span class="arrow" id="hudArrow">➤</span> <span id="hudNext"></span></span></div>
-  <div id="progressWrap"><div id="progressBar"></div></div>
+  <div id="hudMain"><span id="hudRecent">Roll up something!</span></div>
+  <div id="progressTrack"><div id="progressBar"></div></div>
   <div id="boostWrap"><span>⚡</span><div id="boostTrack"><div id="boostBar"></div></div><span id="boostSecs">5s</span></div>
   <div id="chargeWrap"><span>⬆</span><div id="chargeTrack"><div id="chargeBar"></div></div></div>
 </div>
@@ -290,8 +328,8 @@
   <!-- Bump on every publish: this stamp and the service worker
        cache name in assets/sw.js together (publish copies that
        file to the site root as sw.js).
-       Current: v2, cache rolling-christmas-v2. -->
-  <div class="versionStamp">v2 · Updated Dec 19, 2026</div>
+       Current: v3, cache rolling-christmas-v3. -->
+  <div class="versionStamp">v3 · Updated Dec 19, 2026</div>
 </div>
 
 <div id="inventoryCard" class="card hidden">
@@ -322,6 +360,11 @@
 </div>
 
 <button id="skipBtn" class="pillBtn hidden" aria-label="Skip decorating">Skip ≫</button>
+
+<div id="topperBar" class="hidden">
+  <div id="topperName">⭐ Pick the tree topper!</div>
+  <div id="topperHint">Drag ↔ to browse · flick ↑ or double-tap to pick</div>
+</div>
 
 <div id="viewerBar" class="hidden">
   <div id="viewerHint">Drag · pinch</div>
@@ -419,7 +462,8 @@ var container = document.getElementById('game');
 var renderer = new THREE.WebGLRenderer({ antialias:true });
 /* adaptive resolution: full quality while the frame rate holds, step the
    pixel ratio down (and back up) if the device starts to struggle */
-var maxPixelRatio = Math.min(window.devicePixelRatio||1, 2);
+var maxPixelRatio = Math.max(1, Math.min(window.devicePixelRatio||1, 2,
+  Math.sqrt(1600000 / Math.max(1, window.innerWidth*window.innerHeight))));
 var curPixelRatio = maxPixelRatio;
 var adaptTime = 0, adaptFrames = 0;
 function applyPixelRatio(){
@@ -469,6 +513,53 @@ scene.add(warmFill);
 
 var vertexMat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.72, metalness:0.02, flatShading:true });
 var basicVertexMat = new THREE.MeshBasicMaterial({ vertexColors:true });
+
+/* ---- animated glow overlays ----
+   Items that should shine — string-light bulbs, tinsel sparkles,
+   candle flames, lantern cores, star/angel twinkles — carry a
+   second, slightly larger "glow" geometry (type.makeGlow) rendered
+   with one of these unlit transparent materials. The material's
+   colour/opacity pulses every frame (updateItemGlow), with no
+   per-instance work. The glow is a surprise: items stay unlit on
+   the floor, on the ball and in the model viewer, and only light
+   up once they are on the Christmas tree (decorating drapes and
+   ornaments, and the chosen topper when it lands).
+   depthWrite is off so the halo never hides what's behind
+   it; depthTest stays on so walls still occlude it. */
+var litBoost = 0;   /* 0..1: tree lights come alive once the topper lands */
+var topperDim = 0;  /* 0..1: scene dims while picking the topper, so
+                       the ring of choices is the brightest thing
+                       on screen; lifts again as it lands */
+var glowMats = {};
+['blink','twinkle','flame'].forEach(function(kind){
+  glowMats[kind] = new THREE.MeshBasicMaterial({
+    vertexColors:true, transparent:true, opacity:0.9, depthWrite:false });
+});
+function updateItemGlow(t){
+  /* unlit glow overlays would stay bright while the lit scene
+     dims for the topper pick, so they dim by the same factor */
+  var dimF = 1 - 0.78*topperDim;
+  if (reducedMotion){
+    ['blink','twinkle','flame'].forEach(function(kind){
+      glowMats[kind].color.setScalar(dimF);
+      glowMats[kind].opacity = 0.85 * dimF;
+    });
+    return;
+  }
+  /* string lights: a soft square-wave blink */
+  var boost = (1 + 0.55*litBoost) * dimF;
+  var blink = Math.pow(0.5 + 0.5*Math.sin(t*4.4), 3);
+  glowMats.blink.color.setScalar((0.45 + 1.25*blink) * boost);
+  glowMats.blink.opacity = (0.30 + 0.70*blink) * dimF;
+  /* tinsel / beads / stars: irregular twinkle */
+  var tw = 0.72 + 0.34*Math.sin(t*7.1) + 0.20*Math.sin(t*11.7 + 1.7);
+  glowMats.twinkle.color.setScalar(Math.max(0.35, tw) * boost);
+  glowMats.twinkle.opacity = clamp(0.45 + tw*0.45, 0.35, 1) * dimF;
+  /* candle / lantern flames: fast little flicker */
+  var fl = 0.92 + 0.16*Math.sin(t*13.3) + 0.10*Math.sin(t*23.7 + 2.1);
+  glowMats.flame.color.setScalar(fl * boost);
+  glowMats.flame.opacity = clamp(0.55 + fl*0.4, 0.5, 1) * dimF;
+}
 
 /* Covering-geometry fade: when the ball is obscured (see
    updateOccluderFade), scenery fragments that sit between the camera
@@ -573,6 +664,31 @@ function meshFrom(builder, mat, cast, receive){
    pool — the classic Christmas pickups (ornaments, wreaths, candy
    canes, gingerbread people) carry weight 1.5-2 so they turn up often
    in every biome and at every size band, not just rarely.            */
+/* shared bits for the coiled garland items below: on the floor a
+   garland is a short coil (a few stacked rings, ~1 unit across);
+   it only extends into a long drape in the decorating phase
+   (see garlandDrape). Bulb/sparkle positions are shared between
+   the base model and its glow overlay so they line up. */
+var BULB_COLS = [0xff5a4e,0xffd23f,0x6ec6ff,0xff9fd0,0x8dff9a,0xff9f1c];
+function coilBulbs(b, glow){
+  var rings = [[0.37,0.11,10,0],[0.30,0.23,8,0.4],[0.22,0.34,7,0.9]];
+  rings.forEach(function(ring, ri){
+    for (var i=0;i<ring[2];i++){
+      var a = ring[3] + i/ring[2]*Math.PI*2;
+      var x = Math.cos(a)*ring[0], z = Math.sin(a)*ring[0];
+      if (!glow) b.cyl(0.035,0.04,0.07,0x2b4632,x,ring[1]+0.07,z,0,0,0,6);
+      b.sph(glow ? 0.105 : 0.082, BULB_COLS[(i+ri*2)%BULB_COLS.length],
+            x, ring[1], z, 1, 1.25, 1);
+    }
+  });
+}
+function coilSparkles(b, cols, n, rMax, yBase, size){
+  for (var i=0;i<n;i++){
+    var a = i*2.39996, r = rMax*(0.35 + 0.65*((i*0.618)%1));
+    b.oct(size, cols[i%cols.length], Math.cos(a)*r,
+          yBase + ((i*0.37)%1)*0.30, Math.sin(a)*r, 1, 1.5, 1);
+  }
+}
 var ITEM_TYPES = [
  { id:'coin', name:'Coin', size:0.04, biome:'kitchen', colors:[0xf2c14e,0xe8b13c,0xf6d06b], make:function(b,c){
     b.cyl(0.40,0.40,0.09,c,0,0.045,0,0,0,0,14);
@@ -620,12 +736,29 @@ var ITEM_TYPES = [
     b.tor(0.19,0.055,c,0.38,0.36,0);
     b.box(0.36,0.10,0.02,0xffffff,0,0.36,0.325);
  }},
- { id:'candle', name:'Candle', size:0.16, biome:'shared', colors:[0xfff3e0,0xe2453c,0xf49ac1,0xa8dadc], make:function(b,c){
+ { id:'candle', name:'Candle', size:0.16, biome:'shared', glow:'flame',
+   colors:[0xfff3e0,0xe2453c,0xf49ac1,0xa8dadc],
+   makeGlow:function(b,c){
+    b.sph(0.11,0xff9f1c,0,0.84,0,0.9,1.9,0.9);
+    b.sph(0.055,0xffe66d,0,0.82,0,0.9,1.8,0.9);
+   }, make:function(b,c){
     b.cyl(0.34,0.40,0.07,0xd9a441,0,0.035,0,0,0,0,12);
     b.cyl(0.20,0.22,0.58,c,0,0.36,0,0,0,0,11);
     b.sph(0.20,c,0,0.65,0,1,0.35,1);
     b.sph(0.085,0xff9f1c,0,0.82,0,0.8,1.7,0.8);
     b.sph(0.04,0xffe66d,0,0.80,0,0.8,1.6,0.8);
+ }},
+ { id:'pillar', name:'Pillar Candle', size:0.42, biome:'kitchen', weight:0.7,
+   glow:'flame', colors:[0xe2453c,0xfff3e0,0x2a7d4f,0xf49ac1],
+   makeGlow:function(b,c){
+    b.sph(0.095,0xff9f1c,0,0.99,0,0.9,1.9,0.9);
+    b.sph(0.045,0xffe66d,0,0.97,0,0.9,1.8,0.9);
+   }, make:function(b,c){
+    b.cyl(0.20,0.22,0.05,0xd9a441,0,0.025,0,0,0,0,12);
+    b.cyl(0.16,0.185,0.78,c,0,0.44,0,0,0,0,11);
+    b.sph(0.16,c,0,0.83,0,1,0.35,1);
+    b.sph(0.07,0xff9f1c,0,0.97,0,0.8,1.7,0.8);
+    b.sph(0.035,0xffe66d,0,0.95,0,0.8,1.6,0.8);
  }},
  { id:'phone', name:'Phone', size:0.16, biome:'shared', colors:[0x2b2d42,0x8d99ae,0xe2453c], make:function(b,c){
     b.box(0.44,0.07,0.82,c,0,0.05,0);
@@ -723,7 +856,10 @@ var ITEM_TYPES = [
       b.cone(0.15,0.48,i%2?0x4e9b47:0x2a7d4f,L[0],L[1],L[2],L[3],0,L[4],7);
     });
  }},
- { id:'lamp', name:'Table Lamp', size:0.45, biome:'kitchen', colors:[0xf2b134,0xf49ac1,0xa8dadc,0xe2453c], make:function(b,c){
+ { id:'lamp', name:'Table Lamp', size:0.45, biome:'kitchen', glow:'flame',
+   colors:[0xf2b134,0xf49ac1,0xa8dadc,0xe2453c],
+   makeGlow:function(b,c){ b.sph(0.17,0xffe9a8,0,0.66,0); },
+   make:function(b,c){
     b.cyl(0.26,0.32,0.09,0x8d99ae,0,0.045,0,0,0,0,12);
     b.cyl(0.045,0.045,0.52,0x8d99ae,0,0.34,0,0,0,0,8);
     b.sph(0.13,0xffe9a8,0,0.66,0);
@@ -762,13 +898,24 @@ var ITEM_TYPES = [
     b.box(0.12,0.22,0.24,c,0.40,0.84,0,0,0,0.55);
     b.cyl(0.118,0.118,0.10,c,0.40,0.66,0,0,0,0.5,9);
  }},
- { id:'star', name:'Star Ornament', size:0.12, biome:'shared', colors:[0xffd23f,0xf2c14e,0xffe66d,0xc0c6cc,0xf49ac1], make:function(b,c){
+ { id:'star', name:'Star Ornament', size:0.12, biome:'shared', glow:'twinkle',
+   colors:[0xffd23f,0xf2c14e,0xffe66d,0xc0c6cc,0xf49ac1],
+   makeGlow:function(b,c){
+    b.sph(0.17,0xfff3d6,0,0.46,0);
+    b.oct(0.10,0xffe66d,0.34,0.72,0.10,1,1.5,1);
+    b.oct(0.08,0xffffff,-0.36,0.30,0.10,1,1.5,1);
+   }, make:function(b,c){
     b.oct(0.44,c,0,0.46,0,1,1.25,0.38);
     b.oct(0.44,c,0,0.46,0,0.38,1.25,1);
     b.sph(0.13,0xfff3d6,0,0.46,0);
     b.tor(0.09,0.03,0xd9a441,0,0.98,0);
  }},
- { id:'snowglobe', name:'Snow Globe', size:0.17, biome:'shared', colors:[0xa52a24,0x2a7d4f,0x1d6f8e], make:function(b,c){
+ { id:'snowglobe', name:'Snow Globe', size:0.17, biome:'shared', glow:'twinkle',
+   colors:[0xa52a24,0x2a7d4f,0x1d6f8e],
+   makeGlow:function(b,c){
+    [[0.2,0.85,0.28],[-0.25,0.7,0.27],[0.05,0.95,0.23],[-0.1,0.5,0.34],[0.28,0.55,0.2]]
+    .forEach(function(p){ b.oct(0.06,0xffffff,p[0],p[1],p[2],1,1.5,1); });
+   }, make:function(b,c){
     b.cyl(0.34,0.42,0.22,c,0,0.11,0,0,0,0,12);
     b.cyl(0.36,0.36,0.07,0xf2c14e,0,0.25,0,0,0,0,12);
     b.sph(0.38,0xbfe3f2,0,0.62,0);
@@ -843,7 +990,11 @@ var ITEM_TYPES = [
     b.oct(0.055,0xffffff,-0.12,0.50,0.10,1,1.4,1);
  }},
  { id:'angelornament', name:'Angel Ornament', size:0.15, biome:'shared', weight:1.5,
-   colors:[0xfff3e0,0xf2c14e,0xf49ac1,0xa8dadc,0xffffff], make:function(b,c){
+   glow:'twinkle', colors:[0xfff3e0,0xf2c14e,0xf49ac1,0xa8dadc,0xffffff],
+   makeGlow:function(b,c){
+    b.tor(0.15,0.045,0xffd23f,0,0.99,0,Math.PI/2.6,0,0);
+    b.oct(0.12,0xffe66d,0,0.44,0.26,1,1.4,0.6);
+   }, make:function(b,c){
     b.cone(0.34,0.62,c,0,0.33,0,0,0,0,10);                 /* dress */
     b.tor(0.30,0.045,0xf2c14e,0,0.10,0,Math.PI/2,0,0);     /* hem trim */
     b.sph(0.17,0xfff3e0,0,0.78,0);                          /* head */
@@ -905,6 +1056,112 @@ var ITEM_TYPES = [
     b.tor(0.11,0.045,0xc0c6cc,-0.11,0.12,0.10,0,0,0.6);     /* silver bow */
     b.tor(0.11,0.045,0xc0c6cc,0.11,0.12,0.10,0,0,-0.6);
     b.sph(0.06,0x3e92cc,0,0.12,0.14);
+ }},
+ /* ---- garlands & rope/cloth things ----
+    On the floor each is a short coil, like a garland taken out of
+    its box and set down; in the decorating phase it unfurls into
+    a long drape spiralling round the tree (garlandDrape). They
+    turn slowly in the field and their lights/sparkles blink. */
+ { id:'beads', name:'Bead Garland', size:0.15, biome:'shared', weight:2.5,
+   garland:true, glow:'twinkle',
+   colors:[0xf2c14e,0xe2453c,0xc0c6cc,0xf49ac1,0x3e92cc],
+   makeGlow:function(b,c){
+    coilSparkles(b,[0xfff3d6,0xffe66d,0xffffff],10,0.38,0.10,0.045);
+   }, make:function(b,c){
+    [[0.37,0.09,13,0],[0.30,0.21,11,0.3],[0.22,0.32,9,0.7]].forEach(function(ring){
+      for (var i=0;i<ring[2];i++){
+        var a=ring[3]+i/ring[2]*Math.PI*2;
+        b.sph(0.078, i%3===0 ? 0xfff3e0 : (i%3===1 ? c : 0xf2c14e),
+              Math.cos(a)*ring[0], ring[1], Math.sin(a)*ring[0]);
+      }
+    });
+    /* loose tail of beads spilling off the coil */
+    [[0.44,0.07,0.18],[0.52,0.06,0.30],[0.56,0.06,0.44]].forEach(function(p2,i){
+      b.sph(0.072, i%2 ? c : 0xfff3e0, p2[0],p2[1],p2[2]); });
+ }},
+ { id:'lights', name:'String Lights', size:0.17, biome:'shared', weight:3,
+   garland:true, glow:'blink',
+   colors:[0xffd23f,0xff5a4e,0x6ec6ff,0x8dff9a,0xff9fd0],
+   makeGlow:function(b,c){ coilBulbs(b, true); },
+   make:function(b,c){
+    [[0.37,0.06],[0.30,0.18],[0.22,0.29]].forEach(function(ring){
+      b.tor(ring[0],0.035,0x2b4632,0,ring[1],0,Math.PI/2,0,0);
+    });
+    coilBulbs(b, false);
+    /* plug on a short tail of wire */
+    b.box(0.16,0.10,0.11,0x2b4632,0.50,0.07,0.22,0,-0.5,0);
+    b.box(0.03,0.03,0.12,0xc0c6cc,0.56,0.09,0.30,0,-0.5,0);
+    b.box(0.03,0.03,0.12,0xc0c6cc,0.52,0.09,0.36,0,-0.5,0);
+ }},
+ { id:'ribbon', name:'Ribbon Garland', size:0.19, biome:'shared', weight:2.5,
+   garland:true, glow:'twinkle',
+   colors:[0xe2453c,0xf2c14e,0x2a7d4f,0xf49ac1,0x3e92cc,0x9b5de5],
+   makeGlow:function(b,c){
+    coilSparkles(b,[0xfff3d6,0xffffff],8,0.40,0.12,0.04);
+   }, make:function(b,c){
+    [[0.37,0.08],[0.30,0.20],[0.23,0.31]].forEach(function(ring,i){
+      b.tor(ring[0],0.062,c,0,ring[1],0,Math.PI/2,0,0);
+      b.tor(ring[0],0.028,0xf2c14e,0,ring[1]+0.045,0,Math.PI/2,0,0);
+    });
+    /* bow on top, tails spilling down the front */
+    b.tor(0.13,0.05,c,-0.13,0.46,0.05,0,0,0.6);
+    b.tor(0.13,0.05,c,0.13,0.46,0.05,0,0,-0.6);
+    b.sph(0.07,0xf2c14e,0,0.46,0.07);
+    b.box(0.11,0.34,0.03,c,-0.10,0.22,0.38,0.25,0,0.18);
+    b.box(0.11,0.34,0.03,c,0.10,0.22,0.38,0.25,0,-0.18);
+ }},
+ { id:'tinsel', name:'Tinsel Garland', size:0.22, biome:'shared', weight:3,
+   garland:true, glow:'twinkle',
+   colors:[0xdfe6ee,0xffffff,0xf2c14e,0xe2453c,0x2a7d4f,0xf49ac1,0xa8dadc],
+   makeGlow:function(b,c){
+    coilSparkles(b,[0xffffff,0xbfe3f2,0xffd6ec,0xd6ffd9],16,0.44,0.08,0.05);
+   }, make:function(b,c){
+    /* fluffy stacked coil: fat rings with puffs all round, like
+       the silver tinsel slinger on a real tree, wound up short */
+    [[0.34,0.11,0.085],[0.28,0.24,0.075],[0.21,0.36,0.065]].forEach(function(ring,ri){
+      b.tor(ring[0],ring[2],c,0,ring[1],0,Math.PI/2,0,0);
+      for (var i=0;i<12;i++){
+        var a=i/12*Math.PI*2+ri*0.35;
+        b.oct(0.07, i%4===0 ? 0xffffff : c,
+              Math.cos(a)*(ring[0]+0.05), ring[1]+((i%2)?0.05:-0.03),
+              Math.sin(a)*(ring[0]+0.05), 1.5,0.75,1.5);
+      }
+    });
+    b.sph(0.16,c,0,0.47,0,1.2,0.6,1.2);
+    /* loose fluffy tail */
+    [[0.46,0.08,0.14],[0.56,0.07,0.28]].forEach(function(p2){
+      b.oct(0.09,c,p2[0],p2[1],p2[2],1.5,0.7,1.5); });
+ }},
+ { id:'paperchain', name:'Paper Chain', size:0.25, biome:'shared', weight:2,
+   garland:true,
+   colors:[0xe2453c,0x2a7d4f,0x3e92cc,0xf49ac1,0xf2c14e],
+   make:function(b,c){
+    var cols=[c,0xfff3e0,0x5dbb63,0xf2b134,0x3e92cc];
+    [[0.35,0.13,10,0],[0.26,0.29,8,0.4]].forEach(function(ring,ri){
+      for (var i=0;i<ring[2];i++){
+        var a=ring[3]+i/ring[2]*Math.PI*2;
+        b.tor(0.105,0.034,cols[(i+ri)%cols.length],
+              Math.cos(a)*ring[0], ring[1], Math.sin(a)*ring[0],
+              (i%2 ? 0.7 : -0.2), -a, 0.3);
+      }
+    });
+ }},
+ { id:'bunting', name:'Felt Bunting', size:0.28, biome:'shared', weight:2,
+   garland:true,
+   colors:[0xe2453c,0x2a7d4f,0x3e92cc,0xf49ac1,0xf2b134],
+   make:function(b,c){
+    var cols=[c,0xf2b134,0x5dbb63,0xf49ac1,0x3e92cc];
+    [[0.37,0.22,9,0],[0.28,0.36,7,0.45]].forEach(function(ring,ri){
+      b.tor(ring[0],0.026,0xfff3e0,0,ring[1]+0.10,0,Math.PI/2,0,0);
+      for (var i=0;i<ring[2];i++){
+        var a=ring[3]+i/ring[2]*Math.PI*2;
+        /* pennant flags hanging from the coiled string */
+        b.oct(0.13,cols[(i+ri*2)%cols.length],
+              Math.cos(a)*ring[0], ring[1]-0.04, Math.sin(a)*ring[0],
+              1,1.45,0.28, 0,-a+Math.PI/2,0);
+      }
+    });
+    b.sph(0.14,0xfff3e0,0,0.50,0,1.2,0.55,1.2);
  }},
  /* ---------- kitchen & dining uniques ---------- */
  { id:'sugarcube', name:'Sugar Cube', size:0.03, biome:'kitchen', colors:[0xffffff,0xfff8ec], make:function(b,c){
@@ -1066,7 +1323,12 @@ var ITEM_TYPES = [
     b.cone(0.09,0.38,0x2a7d4f,0.05,0.95,0,0,0,-0.2,7);
     b.cone(0.08,0.3,0x5dbb63,0.16,0.9,0.05,0.3,0,-0.55,7);
  }},
- { id:'lantern', name:'Lantern', size:0.24, biome:'garden', colors:[0x2b2d42,0xa52a24,0x2a7d4f], make:function(b,c){
+ { id:'lantern', name:'Lantern', size:0.24, biome:'garden', glow:'flame',
+   colors:[0x2b2d42,0xa52a24,0x2a7d4f],
+   makeGlow:function(b,c){
+    b.sph(0.15,0xff9f1c,0,0.40,0.10,0.9,1.7,0.9);
+    b.sph(0.25,0xffd98a,0,0.38,0,1,1.15,1);
+   }, make:function(b,c){
     b.cyl(0.3,0.34,0.1,c,0,0.05,0,0,0,0,10);
     b.cyl(0.24,0.27,0.52,0xffd98a,0,0.38,0,0,0,0,10);
     b.sph(0.1,0xff9f1c,0,0.4,0.16,0.8,1.5,0.8);
@@ -1346,6 +1608,27 @@ function itemGeometry(type, color){
   return geoCache[key];
 }
 function typeById(id){ for (var i=0;i<ITEM_TYPES.length;i++) if (ITEM_TYPES[i].id===id) return ITEM_TYPES[i]; return ITEM_TYPES[0]; }
+var glowGeoCache = {};
+function itemGlowGeometry(type, color){
+  var key = type.id + ':' + color;
+  if (!glowGeoCache[key]){
+    var b = new Builder();
+    type.makeGlow(b, color);
+    glowGeoCache[key] = b.build();
+  }
+  return glowGeoCache[key];
+}
+/* attach an item's blinking/twinkling glow overlay to a mesh of
+   the item itself (ball, tree, model viewer): same unit space,
+   so it inherits the parent's scale and orientation */
+function addGlowChild(mesh, type, color){
+  if (!type.makeGlow) return null;
+  var g = new THREE.Mesh(itemGlowGeometry(type, color),
+                         glowMats[type.glow] || glowMats.twinkle);
+  g.renderOrder = 3;
+  mesh.add(g);
+  return g;
+}
 
 /* ---- item shape: volume + longest side, measured from the model ----
    Models are ~1 unit across and scaled by the placed size, so shape
@@ -1507,6 +1790,49 @@ var completedLevels = {};
 function level(){ return LEVELS[levelIndex]; }
 function levelName(l){ return BIOMES[l.biome].name + ' ' + l.n; }
 
+/* ---- where each level starts, and what you see ----
+   Every biome used to share one spawn (-0.8, 0.2) facing north,
+   which put the chase camera inside the workshop's central table
+   (the red cloth filled the bottom half of the screen) and hard
+   against the garden pergola. Each biome now starts on open floor
+   south of its landmarks, facing them, with a clear corridor
+   behind the ball for the chase camera at every starting size and
+   a patterned trail of little things ahead to roll toward:
+   - kitchen: island left, dining table right, counters and the
+     snowy window beyond, coin wave beside you, sugar grid ahead;
+   - garden: the big decorated tree centred ahead, pergola and
+     path left, frozen pond right, house and porch beyond;
+   - workshop: bauble star ahead, jack-in-the-box and the round
+     window centred beyond, central table + painter elf left,
+     wrapping machine right (yaw is tipped north-west to aim at
+     the jack/window from east of the table).
+   fly/flyLook are the opening fly-through's first camera pose: a
+   high corner looking diagonally across the whole arena (see
+   startIntro). yaw follows the chase-cam convention
+   (forward = sin/cos of it; Math.PI faces north). */
+var START_VIEWS = {
+  kitchen:  { x:0.4, z:3.0, yaw:Math.PI,
+              fly:[-11.5,9.5,13.5], flyLook:[2.5,0.4,-3.5] },
+  garden:   { x:0.8, z:3.8, yaw:Math.PI,
+              fly:[-11.5,9.5,13.5], flyLook:[2.5,0.4,-2.5] },
+  workshop: { x:2.6, z:2.7, yaw:Math.PI+0.24,
+              fly:[11.5,9.5,13.5],  flyLook:[-2.5,0.4,-3.5] }
+};
+function startView(){ return START_VIEWS[level().biome]; }
+/* keep floor items out of the starting frame's foreground: clear
+   of the ball and of the camera corridor behind it, so nothing
+   looms huge between camera and ball in the opening view */
+function startClearOK(x, z){
+  var sv = startView();
+  var fx = Math.sin(sv.yaw), fz = Math.cos(sv.yaw);
+  var px = x - sv.x, pz = z - sv.z;
+  var along = -(px*fx + pz*fz);          /* metres behind the ball */
+  var side = px*fz - pz*fx;
+  if (px*px + pz*pz < 1.0) return false;
+  if (along > 0 && along < 2.6 && Math.abs(side) < 0.9) return false;
+  return true;
+}
+
 /* ================= stage 1: the rolling arenas ================= */
 var AX = 12, AZ = 9;          /* arena half-extents, metres (all biomes) */
 var stage1 = new THREE.Group(); scene.add(stage1);
@@ -1571,7 +1897,11 @@ var SURFACES = {
     surf('ramp', -11.93,-10.88, 0.55,2.6, 'z', 0.98,0),        /* west counter south end */
     surf('ramp', 5.05,6.15, -2.4,-0.22, 'z', 0,0.865),         /* up the dining table */
     surf('bridge', 5.1,6.1, 1.82,8.0, 'z', 0.865,1.135),       /* dining <-> sideboard */
-    surf('ramp', 1.8,4.0, 8.0,8.9, 'x', 0,1.135)               /* up the sideboard */
+    surf('ramp', 1.8,4.0, 8.0,8.9, 'x', 0,1.135),              /* up the sideboard */
+    surf('flat', -6.5,-3.9, 3.95,5.25, 'x', 0.95,0.95),        /* butcher-block cart */
+    surf('ramp', -8.6,-6.5, 4.25,4.95, 'x', 0,0.95),           /* up the cart */
+    surf('flat', 2.3,6.9, -8.82,-7.92, 'x', 0.48,0.48),        /* window seat */
+    surf('ramp', 3.9,5.3, -7.92,-6.72, 'z', 0.48,0)            /* up the window seat */
   ],
   garden: [
     surf('flat', -7.05,5.25, -9.05,-7.08, 'x', 0.6,0.6),        /* porch deck (incl. fascia trim) */
@@ -1586,7 +1916,8 @@ var SURFACES = {
     surf('ramp', 5.9,8.0, -4.75,-3.65, 'x', 0.9,0),            /* picnic table east end */
     surf('ramp', -7.35,-6.25, 0.9,2.89, 'z', 0,0.68),          /* up the bench */
     surf('bridge', -8.9,-7.9, 2.65,3.55, 'x', 0.8,0.68),       /* woodpile <-> bench */
-    surf('ramp', 8.2,9.0, -4.35,-3.35, 'z', 0.39,0)            /* up the sled */
+    surf('ramp', 8.2,9.0, -4.35,-3.35, 'z', 0.39,0),           /* up the sled */
+    surf('flat', -11.8,-10.2, -0.1,2.1, 'z', 0.45,0.45)        /* raised beds / cold frame */
   ],
   workshop: [
     surf('flat', -10.7,-2.1, -8.78,-7.53, 'x', 1.05,1.05),     /* north-west bench */
@@ -1731,6 +2062,7 @@ function buildStructures(b, biome){
   });
 }
 function applyBiome(){
+  ensureArena(level().biome);
   var b = BIOMES[level().biome];
   Object.keys(arenaGroups).forEach(function(k){
     arenaGroups[k].visible = (k === level().biome);
@@ -1743,7 +2075,93 @@ function applyBiome(){
   sun.color.set(b.sun); sun.intensity = b.sunI;
 }
 
-(function buildRoom(){
+/* ---- animated set pieces ----
+   Big furniture and machines dress each arena; a few parts move —
+   animatronic elves, conveyor toys, turning gears, pendulums — in
+   the same chunky low-poly style as the items. Each animated part
+   registers a fn(t) here; the frame loop runs the current biome's
+   pieces (frozen under prefers-reduced-motion). */
+var setPieceAnims = [];       /* {biome, fn} */
+function animPiece(biome, fn){ setPieceAnims.push({ biome:biome, fn:fn }); }
+function updateSetPieces(t){
+  if (reducedMotion) return;
+  var biome = level().biome;
+  for (var i=0;i<setPieceAnims.length;i++)
+    if (setPieceAnims[i].biome === biome) setPieceAnims[i].fn(t);
+}
+/* a toothed gear in the XY plane (axis +z), centred on its origin */
+function gearMesh(r, teeth, thick, color, hubColor){
+  var b = new Builder();
+  b.cyl(r, r, thick, color, 0,0,0, Math.PI/2,0,0, 18);
+  for (var i=0;i<teeth;i++){
+    var a = i/teeth*Math.PI*2;
+    b.box(r*0.34, r*0.30, thick*0.96, color,
+          Math.cos(a)*r*1.08, Math.sin(a)*r*1.08, 0, 0,0,a);
+  }
+  b.cyl(r*0.30, r*0.30, thick*1.7, hubColor, 0,0,0, Math.PI/2,0,0, 10);
+  for (var s=0;s<4;s++){
+    var sa = s/4*Math.PI*2 + 0.4;
+    b.sph(r*0.13, hubColor, Math.cos(sa)*r*0.62, Math.sin(sa)*r*0.62, thick*0.55);
+  }
+  return meshFrom(b);
+}
+/* Human-sized animatronic elf, ~1.55 m, chunky toy style: striped
+   legs, tunic + belt, pointy ears and shoes, tall bent hat. Built
+   facing +z with shoulder/head pivots so the caller can animate a
+   hammering / waving / painting routine. Returns {grp, head, armL,
+   armR, body}; register the routine with animPiece. */
+function makeElf(tunic, hat, skin){
+  var grp = new THREE.Group();
+  var body = new THREE.Group(); grp.add(body);
+  var b = new Builder();
+  [-0.13, 0.13].forEach(function(x){            /* striped legs + shoes */
+    b.cyl(0.085, 0.095, 0.52, 0xfff3e0, x, 0.30, 0, 0,0,0, 8);
+    b.cyl(0.092, 0.098, 0.11, 0xe2453c, x, 0.42, 0, 0,0,0, 8);
+    b.cyl(0.098, 0.102, 0.11, 0xe2453c, x, 0.20, 0, 0,0,0, 8);
+    b.box(0.15, 0.09, 0.34, 0x2a7d4f, x, 0.045, 0.07);
+    b.cone(0.07, 0.22, 0x2a7d4f, x, 0.10, 0.30, Math.PI/2.4,0,0, 7);
+    b.sph(0.045, 0xf2c14e, x, 0.17, 0.37);
+  });
+  b.cyl(0.24, 0.34, 0.55, tunic, 0, 0.82, 0, 0,0,0, 11);   /* tunic skirt */
+  b.cyl(0.27, 0.25, 0.34, tunic, 0, 1.12, 0, 0,0,0, 11);   /* chest */
+  b.cyl(0.285, 0.285, 0.11, 0x5a3a1a, 0, 0.99, 0, 0,0,0, 11); /* belt */
+  b.box(0.15, 0.11, 0.05, 0xf2c14e, 0, 0.99, 0.27);        /* buckle */
+  b.tor(0.20, 0.07, 0xfff3e0, 0, 1.30, 0, Math.PI/2,0,0);  /* fur collar */
+  [-0.09, 0.09].forEach(function(x){
+    b.sph(0.04, 0xf2c14e, x, 1.16, 0.25);
+  });
+  body.add(meshFrom(b));
+  function makeArm(side){
+    var arm = new THREE.Group();
+    arm.position.set(side*0.30, 1.24, 0);
+    var ab = new Builder();
+    ab.cyl(0.085, 0.075, 0.42, tunic, side*0.05, -0.20, 0, 0,0,side*0.18, 8);
+    ab.cyl(0.09, 0.09, 0.09, 0xfff3e0, side*0.09, -0.42, 0, 0,0,side*0.18, 8);
+    ab.sph(0.085, skin, side*0.11, -0.52, 0);              /* mitten hand */
+    arm.add(meshFrom(ab));
+    body.add(arm);
+    return arm;
+  }
+  var armL = makeArm(-1), armR = makeArm(1);
+  var head = new THREE.Group(); head.position.set(0, 1.34, 0); body.add(head);
+  var hb = new Builder();
+  hb.sph(0.215, skin, 0, 0.17, 0);
+  hb.sph(0.055, 0xf49ac1, 0, 0.14, 0.20);                  /* nose */
+  hb.sph(0.032, 0x222222, -0.08, 0.23, 0.19);
+  hb.sph(0.032, 0x222222,  0.08, 0.23, 0.19);
+  hb.sph(0.055, 0xf49ac1, -0.14, 0.11, 0.16, 1,0.7,0.5);   /* cheeks */
+  hb.sph(0.055, 0xf49ac1,  0.14, 0.11, 0.16, 1,0.7,0.5);
+  hb.cone(0.07, 0.30, skin, -0.27, 0.22, 0, 0,0, 1.25, 7); /* pointy ears */
+  hb.cone(0.07, 0.30, skin,  0.27, 0.22, 0, 0,0,-1.25, 7);
+  hb.tor(0.20, 0.065, 0xfff3e0, 0, 0.34, 0, Math.PI/2,0,0);/* hat brim */
+  hb.cone(0.20, 0.52, hat, 0, 0.60, 0, 0.12,0,0.10, 10);   /* tall hat */
+  hb.cone(0.10, 0.30, hat, 0.10, 0.86, -0.06, 0.7,0,0.9, 8);/* bent tip */
+  hb.sph(0.065, 0xf2c14e, 0.22, 0.78, -0.14);              /* bell */
+  head.add(meshFrom(hb));
+  return { grp:grp, head:head, armL:armL, armR:armR, body:body };
+}
+
+function buildKitchenArena(){
   obstacles = obstacleSets.kitchen;
   solids = solidSets.kitchen;
   var kitchenGroup = new THREE.Group();
@@ -1815,9 +2233,7 @@ function applyBiome(){
   });
   kit.box(1.3,0.62,0.06,0x2b2d42,-8.9,0.42,-7.78);
   kit.box(1.1,0.06,0.08,0xc0c6cc,-8.9,0.78,-7.74);
-  kit.sph(0.27,0xe2453c,-8.5,1.24,-8.6,1,0.9,1);
-  kit.cyl(0.05,0.09,0.3,0xe2453c,-8.22,1.32,-8.6,0,0,-0.8,8);
-  kit.tor(0.16,0.035,0x2b2d42,-8.5,1.52,-8.6);
+  /* kettle on the stove: a collectible teapot item (DECOR_PROPS) */
   /* sink + faucet — rim is a frame around a recessed basin floor, no
      two faces coplanar (the old solid rim + basin boxes shared a top
      plane at y=1.01 and z-fought). Rim top stays 1.01, basin floor
@@ -1832,14 +2248,7 @@ function applyBiome(){
   kit.cyl(0.045,0.045,0.55,0xc0c6cc,-4.6,1.5,-8.48,Math.PI/2,0,0,8);
   /* chopping board, fruit bowl, jars on the worktop */
   kit.box(0.85,0.05,0.55,0xe4b877,-2.4,1.01,-8.3,0,0.3,0);
-  kit.sph(0.14,0xe2453c,-2.55,1.12,-8.35); kit.sph(0.14,0xf2b134,-2.25,1.12,-8.2);
-  kit.cyl(0.42,0.26,0.2,0x3e92cc,-6.6,1.08,-8.35,0,0,0,12);
-  kit.sph(0.15,0xe2453c,-6.8,1.26,-8.4); kit.sph(0.15,0xf2b134,-6.45,1.26,-8.28);
-  kit.sph(0.15,0x7ac74f,-6.62,1.38,-8.35);
-  [-1.5,-1.05].forEach(function(x,i){
-    kit.cyl(0.17,0.17,0.48,i?0xf2c14e:0xe8dcc3,x,1.22,-8.55,0,0,0,10);
-    kit.cyl(0.19,0.19,0.07,0x7a4a21,x,1.5,-8.55,0,0,0,10);
-  });
+  /* apples, fruit bowl and jars: collectible items (DECOR_PROPS) */
   /* fridge on the west wall */
   kit.box(1.15,2.55,1.55,0xc9d2d9,-11.3,1.28,-6.4);
   kit.box(0.06,1.0,1.4,0xb9c4cc,-10.7,2.0,-6.4);
@@ -1849,27 +2258,17 @@ function applyBiome(){
   /* west counter run with toaster + mugs */
   kit.box(1.05,0.88,5.2,0x5d8a72,-11.4,0.44,-2.2);
   kit.box(1.22,0.1,5.5,0xc99a63,-11.38,0.93,-2.2);
-  kit.box(0.62,0.42,0.85,0xe2453c,-11.4,1.19,-3.6);
-  kit.box(0.4,0.06,0.6,0x2b2d42,-11.4,1.42,-3.6);
-  kit.box(0.34,0.3,0.05,0xf3ddba,-11.4,1.55,-3.75,0.2,0,0);
-  [-1.6,-0.9].forEach(function(z,i){
-    kit.cyl(0.15,0.13,0.26,i?0xf49ac1:0x3e92cc,-11.35,1.11,z,0,0,0,10);
-  });
+  /* toaster and mugs: collectible items (DECOR_PROPS) */
   kitchenGroup.add(meshFrom(kit));
   obstacleRow(-10.6,-8.35,-0.8,-8.35,0.66,1.25,0.98,true);
   obstacleRow(-11.4,-4.6,-11.4,0.2,0.66,1.25,0.98,true);
   addSolid(-11.88,-10.60,-7.18,-5.62,2.55);          /* fridge (+ door panel/handle) */
   addSolid(-10.4,-2.8,-8.93,-8.24,3.13,1.91);        /* wall cabinets (+ doors/light bar) */
   addSolid(1.8,7.4,-9.02,-8.78,0.96,0.68);           /* dining window sill */
-  /* counter-top decor is solid too — the ball bumps around it instead
-     of rolling through it (bot = worktop, so floor rolling is unaffected) */
-  addSolid(-8.78,-8.22,-8.88,-8.32,1.62,0.98);       /* kettle */
-  addSolid(-7.02,-6.18,-8.77,-7.93,1.53,0.98);       /* fruit bowl */
-  addSolid(-1.69,-0.86,-8.74,-8.36,1.54,0.98);       /* jars */
+  /* counter-top props are anchored collectible items now (DECOR_PROPS):
+     they stay put when pushed and roll up once the ball is big enough.
+     Only the faucet, a fixture, stays solid. */
   addSolid(-4.72,-4.48,-8.84,-8.20,1.55,0.98);       /* faucet */
-  addSolid(-11.71,-11.09,-4.03,-3.17,1.72,0.98);     /* toaster */
-  addSolid(-11.50,-11.20,-1.75,-1.45,1.24,0.98);     /* mugs */
-  addSolid(-11.50,-11.20,-1.05,-0.75,1.24,0.98);
 
   /* ---- kitchen island + stools ---- */
   var isl = new Builder();
@@ -1877,9 +2276,7 @@ function applyBiome(){
   isl.box(4.0,0.11,1.65,0xe8dcc3,-4.2,0.96,-3.2);
   for (var pI=0;pI<3;pI++) isl.box(1.0,0.62,0.05,0x3596ab,-5.45+pI*1.25,0.45,-2.48);
   /* bowl tucked in the north-west corner so both bridge landings stay clear */
-  isl.cyl(0.5,0.34,0.22,0xe2453c,-5.65,1.13,-3.55,0,0,0,12);
-  isl.sph(0.17,0xf2b134,-5.8,1.32,-3.6); isl.sph(0.17,0xe2453c,-5.5,1.32,-3.48);
-  isl.box(0.7,0.09,0.5,0x9b2226,-3.3,1.06,-3.15,0,-0.25,0);
+  /* island fruit bowl and book: collectible items (DECOR_PROPS) */
   [-5.5,-4.2,-2.9].forEach(function(x){
     isl.cyl(0.42,0.42,0.11,0xd97b29,x,0.72,-1.85,0,0,0,13);
     isl.cyl(0.07,0.07,0.68,0x7a4a21,x,0.34,-1.85,0,0,0,8);
@@ -1888,8 +2285,6 @@ function applyBiome(){
   });
   kitchenGroup.add(meshFrom(isl));
   obstacleRow(-5.9,-3.2,-2.5,-3.2,0.82,1.15,1.015,true);
-  addSolid(-6.15,-5.05,-4.05,-3.05,1.49,1.015);      /* island fruit bowl */
-  addSolid(-3.68,-2.92,-3.42,-2.88,1.11,1.015);      /* island book */
 
   /* ---- dining table + six chairs ---- */
   var din = new Builder();
@@ -1901,17 +2296,11 @@ function applyBiome(){
        the leg when rounding the table corner diagonally */
     addObstacle(p[0],p[1],0.11,0.74);
   });
-  /* wreath + candle at the east end, clear of the ramp and bridge landings */
-  din.tor(0.42,0.13,0x2a7d4f,6.85,0.96,0.8,Math.PI/2,0,0);
-  [0xe2453c,0xf2c14e,0xf49ac1,0x3e92cc].forEach(function(c,i){
-    var a=i*Math.PI/2+0.4;
-    din.sph(0.09,c,6.85+Math.cos(a)*0.42,1.05,0.8+Math.sin(a)*0.42);
-  });
-  din.cyl(0.07,0.09,0.34,0xfff3e0,6.85,1.1,0.8,0,0,0,9);
-  din.sph(0.05,0xff9f1c,6.85,1.34,0.8,0.8,1.7,0.8);
-  [[4.4,0.15],[6.8,0.15],[4.4,1.45],[6.8,1.45]].forEach(function(p){
-    din.cyl(0.3,0.2,0.05,0xffffff,p[0],0.89,p[1],0,0,0,13);
-  });
+  /* wreath + candle at the east end: collectible items (DECOR_PROPS),
+     clear of the ramp and bridge landings */
+  /* the candle in the wreath is a collectible item, not decor —
+     spawnItems places a rollable pillar candle here */
+  /* the four dinner plates: collectible items (DECOR_PROPS) */
   function addChair(x,z,ry){
     var c=Math.cos(ry), s=Math.sin(ry);
     function off(dx,dz){ return [x+dx*c+dz*s, z-dx*s+dz*c]; }
@@ -1937,33 +2326,18 @@ function applyBiome(){
   addChair(3.15,0.8,Math.PI/2); addChair(8.05,0.8,-Math.PI/2);
   kitchenGroup.add(meshFrom(din));
   obstacleRow(4.0,0.8,7.2,0.8,1.08,1.1,0.865,true);
-  addSolid(6.30,7.40,0.25,1.35,1.42,0.865);          /* wreath + candle */
-  [[4.4,0.15],[6.8,0.15],[4.4,1.45],[6.8,1.45]].forEach(function(p){
-    addSolid(p[0]-0.30,p[0]+0.30,p[1]-0.30,p[1]+0.30,0.92,0.865);   /* plates */
-  });
 
   /* ---- sideboard, floor lamp, big plant ---- */
   var side = new Builder();
   side.box(4.2,1.0,0.75,0x7a4a21,6.2,0.55,8.45);
   side.box(4.4,0.09,0.9,0x96622f,6.2,1.09,8.45);
   for (var sI=0;sI<3;sI++) side.box(1.2,0.78,0.05,0x8a5a30,4.85+sI*1.35,0.55,8.05);
-  /* candles along the back edge, leaving the front of the top rollable */
-  [-1.5,0,1.5].forEach(function(dx,i){
-    side.cyl(0.09,0.11,0.42,[0xe2453c,0xfff3e0,0x2a7d4f][i],6.2+dx,1.35,8.68,0,0,0,9);
-    side.sph(0.045,0xff9f1c,6.2+dx,1.64,8.68,0.8,1.7,0.8);
-    addSolid(6.2+dx-0.12,6.2+dx+0.12,8.56,8.80,1.72,1.135);
-  });
-  side.cyl(0.06,0.3,0.07,0x2b2d42,11.2,0.04,7.7,0,0,0,11);
-  side.cyl(0.045,0.045,1.7,0x2b2d42,11.2,0.9,7.7,0,0,0,8);
-  side.cyl(0.34,0.52,0.62,0xf2b134,11.2,1.95,7.7,0,0,0,12);
-  side.sph(0.16,0xffe9a8,11.2,1.8,7.7);
-  side.cyl(0.52,0.38,0.72,0xc65d3b,-10.7,0.36,7.5,0,0,0,11);
-  side.cyl(0.07,0.1,0.8,0x7a4a21,-10.7,1.1,7.5,0,0,0,8);
-  [[0,1.95,0],[-0.45,1.7,0.15],[0.45,1.7,-0.1],[0.1,1.75,0.45],[-0.1,1.8,-0.45]]
-    .forEach(function(p,i){ side.sph(0.42,i%2?0x35965e:0x2a7d4f,-10.7+p[0],p[1],7.5+p[2]); });
+  /* the three pillar candles along the back edge are collectible
+     items, not decor — spawnItems places rollable ones here, so a
+     grown ball can roll them up off the sideboard */
+  /* floor lamp and big plant: collectible items (DECOR_PROPS) */
   kitchenGroup.add(meshFrom(side));
   obstacleRow(4.4,8.45,8.0,8.45,0.55,1.2,1.135,true);
-  addObstacle(11.2,7.7,0.55,2.3); addObstacle(-10.7,7.5,0.90,2.4);
 
   /* the (still bare) Christmas tree waits in the north-east corner */
   var treeB = new Builder();
@@ -1976,25 +2350,173 @@ function applyBiome(){
   var treeM = meshFrom(treeB); treeM.position.set(10.35,0,-7.0); kitchenGroup.add(treeM);
   addObstacle(10.35,-7.0,1.58);
 
-  /* wrapped presents stacked by the tree */
-  var pres = new Builder();
-  var presCols=[0xe2453c,0x2a7d4f,0x3e92cc];
-  [[0,0.4,0,0.85],[1.05,0.32,0.25,0.68],[-0.95,0.3,0.15,0.62],[0.3,1.05,0.05,0.58]]
-  .forEach(function(p,i){
-    pres.box(p[3],p[3]*0.85,p[3],presCols[i%3],p[0],p[1],p[2],0,i*0.4,0);
-    pres.box(p[3]*0.24,p[3]*0.88,p[3]*1.02,0xf2c14e,p[0],p[1],p[2],0,i*0.4,0);
+  /* wrapped presents by the tree: collectible gift items (DECOR_PROPS) */
+
+  /* ---- big set pieces filling the empty floor ----
+     Oven tower + pantry along the west wall, a butcher-block cart
+     in the south-west (a new furniture top with its own ramp), a
+     window seat under the north window, a china hutch and
+     grandfather clock on the east wall, an armchair corner, a
+     hanging pot rack over the island and pendants over the table. */
+  var big = new Builder();
+  /* double-oven tower, west wall */
+  big.box(1.1,2.5,1.5,0x8d99ae,-11.35,1.25,3.55);
+  big.box(0.08,0.95,1.3,0x2b2d42,-10.78,0.62,3.55);
+  big.box(0.08,0.8,1.3,0x2b2d42,-10.78,1.72,3.55);
+  big.box(0.05,0.62,1.05,0x3d4a5c,-10.73,0.62,3.55);
+  big.box(0.05,0.48,1.05,0x3d4a5c,-10.73,1.72,3.55);
+  big.cyl(0.035,0.035,1.15,0xc0c6cc,-10.70,1.16,3.55,Math.PI/2,0,0,8);
+  big.cyl(0.035,0.035,1.15,0xc0c6cc,-10.70,2.20,3.55,Math.PI/2,0,0,8);
+  big.box(0.06,0.22,1.3,0x44475e,-10.78,2.32,3.55);
+  [-0.42,-0.14,0.14,0.42].forEach(function(dz){
+    big.cyl(0.06,0.06,0.07,0xe2453c,-10.73,2.32,3.55+dz,0,0,Math.PI/2,9);
   });
-  var presM = meshFrom(pres); presM.position.set(8.3,0,-7.9); kitchenGroup.add(presM);
-  addSolid(7.0,9.7,-8.45,-7.3,1.35);                  /* presents by the tree */
+  big.box(1.16,0.09,1.56,0x5d6b7a,-11.35,2.54,3.55);
+  addSolid(-11.9,-10.66,2.8,4.3,2.58);
+  /* tall pantry with open shelves of jars, west wall */
+  big.box(1.05,2.7,1.8,0x7a4a21,-11.38,1.35,5.55);
+  big.box(0.1,2.5,1.6,0x5a3a1a,-10.88,1.35,5.55);
+  [0.55,1.25,1.95].forEach(function(y){
+    big.box(0.55,0.07,1.6,0x96622f,-10.72,y,5.55);
+  });
+  var jarCols=[0xe2453c,0xf2b134,0x5dbb63,0xf49ac1,0x3e92cc,0xfff3e0];
+  [0.59,1.29,1.99].forEach(function(y,row){
+    for (var j=0;j<4;j++){
+      var jz=4.95+j*0.4, jc=jarCols[(j+row*2)%6];
+      if ((j+row)%3===2) big.box(0.3,0.42,0.3,jc,-10.72,y+0.21,jz,0,0.2,0);
+      else { big.cyl(0.13,0.13,0.38,jc,-10.72,y+0.19,jz,0,0,0,9);
+             big.cyl(0.14,0.14,0.06,0xd9a441,-10.72,y+0.41,jz,0,0,0,9); }
+    }
+  });
+  big.box(1.12,0.1,1.88,0x96622f,-11.38,2.75,5.55);
+  big.sph(0.16,0x2a7d4f,-11.0,2.92,5.0,1,0.8,1);
+  big.sph(0.09,0xe2453c,-11.0,2.86,5.22);
+  addSolid(-11.9,-10.42,4.65,6.45,2.8);
+  /* butcher-block cart, south-west (top is a SURFACES flat + ramp) */
+  big.box(2.6,0.14,1.3,0xe4b877,-5.2,0.88,4.6);
+  big.box(2.45,0.06,1.15,0xc98a4b,-5.2,0.79,4.6);
+  [[-6.35,4.1],[-4.05,4.1],[-6.35,5.1],[-4.05,5.1]].forEach(function(p){
+    big.box(0.16,0.8,0.16,0x7a4a21,p[0],0.4,p[1]);
+    big.cyl(0.11,0.11,0.07,0x2b2d42,p[0],0.11,p[1],0,0,Math.PI/2,10);
+  });
+  big.box(2.3,0.08,1.0,0x96622f,-5.2,0.28,4.6);          /* low shelf */
+  big.cyl(0.34,0.28,0.42,0x3e92cc,-5.9,0.53,4.6,0,0,0,11); /* stock pot */
+  big.cyl(0.36,0.36,0.06,0xc0c6cc,-5.9,0.77,4.6,0,0,0,11);
+  big.box(0.7,0.45,0.6,0xa52a24,-4.6,0.55,4.6,0,0.15,0);   /* crate */
+  big.box(2.6,0.07,0.07,0xd9a441,-5.2,0.72,5.28);          /* towel rail */
+  big.box(0.5,0.55,0.04,0xe2453c,-4.55,0.44,5.3);
+  big.box(0.5,0.12,0.045,0xfff3e0,-4.55,0.60,5.3);
+  obstacleRow(-6.2,4.6,-4.2,4.6,0.72,1.0,0.95,true);
+  /* window seat under the north window (SURFACES flat + ramp) */
+  big.box(4.6,0.40,0.9,0x5d8a72,4.6,0.20,-8.37);
+  for (var wI=0;wI<4;wI++)
+    big.box(0.95,0.3,0.05,0x6f9c83,2.95+wI*1.12,0.20,-7.90);
+  [0xe2453c,0xf2b134,0x2a7d4f,0x3e92cc].forEach(function(c,i){
+    big.box(1.08,0.09,0.82,c,2.92+i*1.13,0.445,-8.37);
+  });
+  big.box(0.55,0.5,0.18,0xf49ac1,2.75,0.68,-8.62,0.15,0.2,0);
+  big.box(0.55,0.5,0.18,0xfff3e0,6.45,0.68,-8.62,-0.1,-0.25,0);
+  /* china hutch, east wall */
+  big.box(1.15,1.05,2.8,0x7a4a21,11.35,0.53,2.7);
+  big.box(1.25,0.09,2.95,0x96622f,11.32,1.10,2.7);
+  big.box(0.95,1.5,2.8,0x8a5a30,11.45,1.9,2.7);
+  big.box(0.08,1.34,2.55,0x5a3a1a,10.96,1.9,2.7);
+  [1.42,1.92,2.42].forEach(function(y){
+    big.box(0.5,0.06,2.55,0x96622f,10.82,y,2.7);
+  });
+  [1.45,1.95,2.45].forEach(function(y,row){
+    for (var j=0;j<5;j++){
+      var pz=1.65+j*0.52;
+      if ((j+row)%2) big.cyl(0.17,0.13,0.05,jarCols[(j+row)%6],10.80,y+0.2,pz,0,0,Math.PI/2,12);
+      else big.cyl(0.11,0.09,0.24,jarCols[(j+row*3)%6],10.80,y+0.12,pz,0,0,0,9);
+    }
+  });
+  for (var dI2=0;dI2<3;dI2++){
+    big.box(0.05,0.8,0.78,0x8a5a30,10.76,0.53,1.85+dI2*0.88);
+    big.sph(0.045,0xf2c14e,10.72,0.53,2.12+dI2*0.88);
+  }
+  big.box(1.3,0.12,3.0,0x96622f,11.35,2.72,2.7);
+  addSolid(10.52,11.95,1.28,4.12,2.78);
+  /* armchair + side table corner, south-east */
+  big.box(1.1,0.5,1.1,0xa52a24,9.9,0.30,6.1);
+  big.box(0.95,0.16,0.95,0xc62f27,9.85,0.60,6.1);
+  big.box(0.32,1.15,1.1,0xa52a24,10.55,0.85,6.1);
+  big.box(1.0,0.62,0.26,0xa52a24,9.95,0.72,5.52);
+  big.box(1.0,0.62,0.26,0xa52a24,9.95,0.72,6.68);
+  big.box(0.5,0.5,0.16,0xf2b134,10.28,0.82,6.1,0,0,0.12);
+  addSolid(9.35,10.45,5.55,6.65,0.68);
+  addSolid(10.39,10.71,5.55,6.65,1.43);
+  addSolid(9.45,10.45,5.39,5.65,1.03);
+  addSolid(9.45,10.45,6.55,6.81,1.03);
+  big.cyl(0.36,0.36,0.06,0x96622f,9.9,0.60,7.6,0,0,0,12);
+  big.cyl(0.06,0.08,0.57,0x7a4a21,9.9,0.29,7.6,0,0,0,8);
+  addObstacle(9.9,7.6,0.38,0.63);
+  /* range hood over the stove */
+  big.box(1.6,0.5,0.95,0xb9c4cc,-8.9,2.05,-8.45);
+  big.box(0.8,1.15,0.6,0xc9d2d9,-8.9,2.85,-8.62);
+  big.box(1.65,0.08,1.0,0x8d99ae,-8.9,1.82,-8.45);
+  addSolid(-9.72,-8.08,-8.93,-7.95,3.42,1.78);
+  /* pendant lamps over the dining table */
+  [4.7,6.5].forEach(function(x){
+    big.cyl(0.02,0.02,0.85,0x2b2d42,x,3.15,0.8,0,0,0,5);
+    big.cone(0.34,0.34,0xe2453c,x,2.58,0.8,0,0,0,12);
+    big.sph(0.11,0xffe9a8,x,2.44,0.8);
+  });
+  kitchenGroup.add(meshFrom(big));
+  /* grandfather clock, east wall — pendulum swings */
+  var clockB = new Builder();
+  clockB.box(0.5,2.5,0.78,0x7a4a21,11.5,1.25,-3.9);
+  clockB.box(0.56,0.14,0.86,0x96622f,11.5,2.56,-3.9);
+  clockB.cyl(0.30,0.30,0.07,0xfff3e0,11.22,2.12,-3.9,0,0,Math.PI/2,16);
+  clockB.box(0.04,0.22,0.05,0x2b2d42,11.17,2.18,-3.9,0,0,0.5);
+  clockB.box(0.04,0.16,0.05,0x2b2d42,11.17,2.10,-3.82,0.9,0,0);
+  clockB.box(0.06,1.15,0.5,0x5a3a1a,11.24,1.05,-3.9);
+  kitchenGroup.add(meshFrom(clockB));
+  addSolid(11.18,11.78,-4.32,-3.48,2.63);
+  var pendulum = new THREE.Group();
+  pendulum.position.set(11.20,1.58,-3.9);
+  var pendB = new Builder();
+  pendB.cyl(0.02,0.02,0.95,0xd9a441,0,-0.48,0,0,0,0,6);
+  pendB.cyl(0.14,0.14,0.05,0xf2c14e,0,-0.98,0,0,0,Math.PI/2,14);
+  pendulum.add(meshFrom(pendB));
+  kitchenGroup.add(pendulum);
+  animPiece('kitchen', function(t){
+    pendulum.rotation.x = Math.sin(t*2.2)*0.32;
+  });
+  /* hanging pot rack over the island — sways very slightly */
+  var rack = new THREE.Group();
+  rack.position.set(-4.2,3.45,-3.2);
+  var rackB = new Builder();
+  [[-1.6,-0.5],[1.6,-0.5],[-1.6,0.5],[1.6,0.5]].forEach(function(p){
+    rackB.cyl(0.018,0.018,1.05,0x2b2d42,p[0],-0.52,p[1],0,0,0,5);
+  });
+  rackB.box(3.5,0.07,0.07,0x5d6b7a,0,-1.05,-0.52);
+  rackB.box(3.5,0.07,0.07,0x5d6b7a,0,-1.05,0.52);
+  [-1.7,-0.85,0,0.85,1.7].forEach(function(x){
+    rackB.box(0.06,0.06,1.1,0x5d6b7a,x,-1.05,0);
+  });
+  [[-1.35,-0.52,0xb87333],[-0.45,0.52,0x8d99ae],[0.45,-0.52,0x2b2d42],
+   [1.35,0.52,0xb87333],[0,0,0x5d6b7a]].forEach(function(p){
+    rackB.cyl(0.015,0.015,0.22,0x2b2d42,p[0],-1.18,p[1],0,0,0,5);
+    rackB.cyl(0.27,0.22,0.2,p[2],p[0],-1.38,p[1],0,0,0,12);
+    rackB.box(0.3,0.04,0.06,p[2],p[0]+0.3,-1.30,p[1]);
+  });
+  rack.add(meshFrom(rackB));
+  kitchenGroup.add(rack);
+  addSolid(-6.05,-2.35,-3.85,-2.55,2.48,1.92);
+  animPiece('kitchen', function(t){
+    rack.rotation.z = Math.sin(t*0.7)*0.012;
+    rack.rotation.x = Math.cos(t*0.55)*0.010;
+  });
 
   /* ramps + bridges joining the furniture tops */
   var structB = new Builder();
   buildStructures(structB, 'kitchen');
   kitchenGroup.add(meshFrom(structB));
-})();
+}
 
 /* ---- biome 2: the snowy garden ---- */
-(function buildGarden(){
+function buildGardenArena(){
   obstacles = obstacleSets.garden;
   solids = solidSets.garden;
   var g = new THREE.Group();
@@ -2026,11 +2548,7 @@ function applyBiome(){
   /* door with a wreath */
   b.box(1.5, 2.9, 0.18, 0x7a4a21, -2.6, 1.45, -AZ+0.06);
   b.box(1.2, 2.6, 0.2, 0x9b2226, -2.6, 1.35, -AZ+0.08);
-  b.tor(0.42, 0.15, 0x2a7d4f, -2.6, 2.05, -AZ+0.24);
-  [0xe2453c,0xf2c14e,0xf49ac1,0x3e92cc].forEach(function(c,i){
-    var a=i*Math.PI/2+0.4;
-    b.sph(0.09, c, -2.6+Math.cos(a)*0.44, 2.05+Math.sin(a)*0.44, -AZ+0.36);
-  });
+  /* door wreath: a collectible item (DECOR_PROPS) */
   b.sph(0.07, 0xf2c14e, -2.05, 1.35, -AZ+0.22);
   b.box(2.2, 0.16, 1.0, 0xb9c4cc, -2.6, 0.08, -AZ+0.55);
   /* warm windows */
@@ -2078,7 +2596,7 @@ function applyBiome(){
   pine(-10.3,-6.2,1.15); pine(10.4,-6.4,1.25); pine(-10.6,5.6,1.0);
   pine(10.7,6.2,1.05); pine(-7.2,-7.3,0.8); pine(7.4,-7.4,0.85);
   /* snowy bushes along the fences */
-  [[-11.2,-2],[-11.2,2.2],[11.2,-2.4],[11.2,1.6],[-6,8.2],[2.5,8.3],[8.6,8.2],[-11.2,-5]]
+  [[11.2,-2.4],[11.2,1.6],[-6,8.2],[2.5,8.3],[8.6,8.2]]
   .forEach(function(p,i){
     b.sph(0.62,i%2?0x2a7d4f:0x35965e,p[0],0.42,p[1],1,0.75,1);
     b.sph(0.5,0xffffff,p[0],0.72,p[1],1,0.45,1);
@@ -2117,12 +2635,7 @@ function applyBiome(){
   });
   obstacleRow(-7.6,3.25,-6.0,3.25,0.48,0.8,0.68,true);
   addSolid(-7.9,-5.7,3.46,3.58,1.3);                  /* bench back */
-  b.cyl(0.06,0.08,1.9,0x7a4a21,3.4,0.95,-5.6,0,0,0,8);
-  b.box(0.72,0.6,0.6,0x3e92cc,3.4,2.15,-5.6);
-  b.cone(0.62,0.45,0xa52a24,3.4,2.68,-5.6,0,Math.PI/4,0,4);
-  b.sph(0.36,0xffffff,3.4,2.92,-5.6,1,0.4,1);
-  b.sph(0.16,0xe2453c,3.4,1.98,-5.18);
-  addObstacle(3.4,-5.6,0.50);
+  /* bird feeder: a collectible birdhouse item (DECOR_PROPS) */
   /* sled waiting by the pines, aligned with its surface rect + ramp */
   b.box(0.9,0.1,1.7,0xe2453c,8.6,0.34,-5.2);
   b.box(0.1,0.12,1.8,0x96622f,8.28,0.12,-5.2);
@@ -2155,13 +2668,10 @@ function applyBiome(){
   b.box(2.2,0.1,0.4,0xb57e4e,4.6,0.45,-3.25);
   b.box(2.0,0.03,0.32,0xffffff,4.6,0.49,-5.15);
   b.box(2.0,0.03,0.32,0xffffff,4.6,0.49,-3.25);
-  b.cyl(0.3,0.2,0.16,0xe2453c,4.15,1.05,-4.35,0,0,0,11);
-  b.sph(0.13,0xf2b134,4.05,1.2,-4.4); b.sph(0.13,0xe2453c,4.3,1.2,-4.28);
+  /* picnic fruit bowl: a collectible item (DECOR_PROPS) */
   obstacleRow(3.7,-4.2,5.5,-4.2,0.75,0.9,0.9,true);
   obstacleRow(3.7,-5.15,5.5,-5.15,0.35,0.9,0.5,true);
   obstacleRow(3.7,-3.25,5.5,-3.25,0.35,0.9,0.5,true);
-  addSolid(3.85,4.45,-4.65,-4.05,1.33,0.9);          /* picnic fruit bowl */
-  addSolid(-3.02,-2.18,-8.91,-8.61,2.47,1.63);       /* door wreath */
   [-8.5,-5.6,1.2,4.6,8.2].forEach(function(x){
     addSolid(x-0.95,x+0.95,-9.04,-8.64,1.41,1.23);   /* window sills */
   });
@@ -2175,14 +2685,212 @@ function applyBiome(){
   addObstacle(-9.5,3.2,0.78,0.8,true);
   g.add(meshFrom(b));
 
+  /* ---- big set pieces filling the empty snow ----
+     A glass greenhouse and raised beds along the west fence, a
+     pergola over the stepping-stone path, the big decorated tree
+     centre-north, a frozen fountain in the pond, Santa's sleigh
+     with a reindeer to the south, and a snow fort. */
+  var big = new Builder();
+  /* greenhouse, west fence: glass panels in a green frame */
+  big.box(1.7,0.5,4.4,0x8a5a30,-11.05,0.25,-2.6);
+  big.box(0.08,1.7,4.4,0xa8d4e8,-10.22,1.35,-2.6);
+  big.box(1.7,1.7,0.08,0xa8d4e8,-11.05,1.35,-4.78);
+  big.box(1.7,1.7,0.08,0xa8d4e8,-11.05,1.35,-0.42);
+  big.box(1.95,0.09,4.65,0x2a7d4f,-11.05,2.28,-2.6,0,0,0.16);
+  big.box(1.9,0.1,4.6,0xffffff,-11.02,2.38,-2.6,0,0,0.16);
+  [-4.75,-3.65,-2.6,-1.55,-0.45].forEach(function(z){
+    big.box(0.1,1.75,0.1,0x2a7d4f,-10.2,1.35,z);
+  });
+  big.box(0.1,0.1,4.45,0x2a7d4f,-10.2,2.18,-2.6);
+  big.box(0.1,0.1,4.45,0x2a7d4f,-10.2,0.55,-2.6);
+  [-4.1,-3.1,-2.1,-1.1].forEach(function(z,i){   /* plants inside */
+    big.cyl(0.2,0.26,0.34,0xc65d3b,-10.75,0.67,z,0,0,0,9);
+    big.sph(0.34,i%2?0x2a7d4f:0x35965e,-10.75,1.15,z,1,0.85,1);
+    big.sph(0.07,0xe2453c,-10.55,1.28,z+0.15);
+    big.sph(0.07,0xf2c14e,-10.9,1.02,z-0.18);
+  });
+  addSolid(-11.95,-10.12,-4.85,-0.35,2.45);
+  /* raised beds / cold frame, west fence (top is a SURFACES flat) */
+  big.box(1.7,0.45,2.3,0x8a5a30,-11.0,0.22,1.0);
+  big.box(1.5,0.07,2.1,0x4a3421,-11.0,0.45,1.0);
+  big.box(1.5,0.05,0.95,0xffffff,-11.0,0.47,0.48);
+  [-0.45,0,0.45].forEach(function(dz){
+    [-0.45,0,0.45].forEach(function(dx){
+      big.cone(0.13,0.3,0x5dbb63,-11.0+dx,0.62,1.55+dz,0,0,0,7);
+    });
+  });
+  obstacleRow(-11.0,0.2,-11.0,1.8,0.85,0.8,0.45,true);
+  /* pergola over the path: posts, beams, garland + lights */
+  [[-4.15,-0.95],[-1.05,-0.95],[-4.15,2.15],[-1.05,2.15]].forEach(function(p){
+    big.box(0.2,2.5,0.2,0x7a4a21,p[0],1.25,p[1]);
+    big.box(0.34,0.24,0.34,0x96622f,p[0],0.12,p[1]);
+    big.sph(0.2,0xffffff,p[0],2.58,p[1],1,0.5,1);
+    addObstacle(p[0],p[1],0.24,2.5);
+  });
+  big.box(3.7,0.16,0.2,0x96622f,-2.6,2.52,-0.95);
+  big.box(3.7,0.16,0.2,0x96622f,-2.6,2.52,2.15);
+  for (var pb=0;pb<5;pb++)
+    big.box(0.16,0.13,3.7,0x8a5a30,-4.15+pb*0.78,2.66,0.6);
+  big.box(3.8,0.09,3.8,0xffffff,-2.6,2.78,0.6);
+  var pergLights = new THREE.Group();
+  var plB = new Builder();
+  for (var li=0;li<=10;li++){
+    var lx=-4.15+li*0.31;
+    plB.sph(0.13,0x2a7d4f,lx,2.36,-0.95,1,0.8,0.8);
+    plB.sph(0.13,0x2a7d4f,lx,2.36,2.15,1,0.8,0.8);
+    if (li%2===0){
+      plB.sph(0.075,cols[(li/2)%4|0],lx,2.20,-0.95);
+      plB.sph(0.075,cols[(li/2+1)%4|0],lx,2.20,2.15);
+    }
+  }
+  pergLights.add(meshFrom(plB));
+  g.add(pergLights);
+  /* the big decorated tree, centre-north */
+  big.cyl(0.5,0.62,0.55,0xa52a24,0.6,0.28,-3.7,0,0,0,11);
+  big.cyl(0.2,0.3,0.8,0x7a4a21,0.6,0.85,-3.7,0,0,0,9);
+  big.cone(1.6,2.1,0x256e45,0.6,1.95,-3.7,0,0,0,11);
+  big.cone(1.24,1.9,0x2a7d4f,0.6,3.0,-3.7,0,0.4,0,11);
+  big.cone(0.86,1.6,0x35965e,0.6,3.95,-3.7,0,0.9,0,10);
+  big.cone(0.48,1.2,0x3fae6a,0.6,4.8,-3.7,0,0.2,0,9);
+  for (var k2=0;k2<22;k2++){
+    var ka2=k2*2.35, ky2=1.35+k2*0.16, kr2=1.42-k2*0.048;
+    big.sph(0.105,cols[k2%4],0.6+Math.cos(ka2)*kr2,ky2,-3.7+Math.sin(ka2)*kr2);
+    if (k2%3===0) big.sph(0.16,0xffffff,0.6+Math.cos(ka2+1)*kr2*0.92,ky2+0.14,
+                          -3.7+Math.sin(ka2+1)*kr2*0.92,1,0.4,1);
+  }
+  addObstacle(0.6,-3.7,1.35);
+  g.add(meshFrom(big));
+  var treeStar = new THREE.Group();
+  treeStar.position.set(0.6,5.62,-3.7);
+  var starB = new Builder();
+  starB.oct(0.34,0xffd23f,0,0,0,1,1.4,0.4);
+  starB.oct(0.34,0xffd23f,0,0,0,0.4,1.4,1);
+  starB.sph(0.12,0xfff3d6,0,0,0);
+  treeStar.add(meshFrom(starB));
+  g.add(treeStar);
+  animPiece('garden', function(t){
+    treeStar.rotation.y = t*0.9;
+    pergLights.position.y = Math.sin(t*2.4)*0.012;
+  });
+  /* frozen fountain in the middle of the pond */
+  var fount = new Builder();
+  fount.cyl(0.85,1.0,0.4,0xb9c4cc,5.8,0.2,2.6,0,0,0,14);
+  fount.cyl(0.78,0.78,0.1,0x9fd4ee,5.8,0.42,2.6,0,0,0,14);
+  fount.cyl(0.16,0.24,0.85,0x8d99ae,5.8,0.8,2.6,0,0,0,10);
+  fount.cyl(0.55,0.3,0.22,0xb9c4cc,5.8,1.28,2.6,0,0,0,13);
+  fount.cyl(0.5,0.5,0.07,0x9fd4ee,5.8,1.42,2.6,0,0,0,13);
+  fount.cyl(0.09,0.14,0.5,0x8d99ae,5.8,1.65,2.6,0,0,0,9);
+  fount.cyl(0.32,0.18,0.16,0xb9c4cc,5.8,1.95,2.6,0,0,0,12);
+  fount.sph(0.16,0xeaf6ff,5.8,2.2,2.6,1,1.25,1);
+  for (var ic=0;ic<8;ic++){
+    var ia=ic/8*Math.PI*2;
+    fount.cone(0.055,0.34,0xcfe9f7,5.8+Math.cos(ia)*0.5,1.12,2.6+Math.sin(ia)*0.5,
+               Math.PI,0,0,6);
+    fount.cone(0.06,0.4,0xcfe9f7,5.8+Math.cos(ia+0.4)*0.8,0.24,2.6+Math.sin(ia+0.4)*0.8,
+               Math.PI,0,0,6);
+  }
+  g.add(meshFrom(fount));
+  addObstacle(5.8,2.6,0.92,1.45);
+  /* Santa's sleigh + reindeer, south (reindeer head bobs) */
+  var sleigh = new Builder();
+  sleigh.box(2.0,0.14,0.12,0xd9a441,2.3,0.16,6.08);
+  sleigh.box(2.0,0.14,0.12,0xd9a441,2.3,0.16,7.32);
+  sleigh.box(0.5,0.12,0.12,0xd9a441,3.42,0.34,6.08,0,0,0.7);
+  sleigh.box(0.5,0.12,0.12,0xd9a441,3.42,0.34,7.32,0,0,0.7);
+  [[1.6,6.08],[3.0,6.08],[1.6,7.32],[3.0,7.32]].forEach(function(p){
+    sleigh.box(0.1,0.4,0.1,0x7a4a21,p[0],0.38,p[1]);
+  });
+  sleigh.box(1.9,0.55,1.25,0xa52a24,2.3,0.85,6.7);
+  sleigh.box(1.95,0.12,1.3,0xf2c14e,2.3,1.16,6.7);
+  sleigh.box(0.35,0.95,1.25,0xa52a24,1.42,1.1,6.7,0,0,0.18);
+  sleigh.box(0.16,0.6,1.1,0x2a7d4f,2.75,1.05,6.7);
+  sleigh.sph(0.3,0xe2453c,1.95,1.35,6.45);
+  sleigh.box(0.55,0.55,0.55,0x3e92cc,2.45,1.42,6.95,0,0.4,0);
+  sleigh.box(0.45,0.45,0.45,0xf2b134,2.0,1.38,7.0,0,-0.3,0);
+  sleigh.cyl(0.025,0.025,1.5,0x5a3a1a,3.85,0.95,6.35,0,0,Math.PI/2.25,6);
+  sleigh.cyl(0.025,0.025,1.5,0x5a3a1a,3.85,0.95,7.05,0,0,Math.PI/2.25,6);
+  g.add(meshFrom(sleigh));
+  addSolid(1.3,3.3,6.02,7.38,1.22);
+  var deer = new THREE.Group(); deer.position.set(4.85,0,6.7); g.add(deer);
+  var deerB = new Builder();
+  deerB.box(1.15,0.62,0.55,0x9a6a42,0,1.02,0);
+  deerB.sph(0.34,0x9a6a42,0.52,1.05,0,1,0.95,0.85);
+  deerB.sph(0.32,0x8a5a30,-0.52,1.08,0,1,0.95,0.85);
+  [[0.42,0.18],[0.42,-0.18],[-0.42,0.18],[-0.42,-0.18]].forEach(function(p){
+    deerB.cyl(0.07,0.055,0.85,0x8a5a30,p[0],0.45,p[1],0,0,p[0]>0?-0.06:0.06,7);
+    deerB.box(0.2,0.09,0.13,0x5a3a1a,p[0]+0.04,0.045,p[1]);
+  });
+  deerB.box(0.5,0.14,0.6,0xe2453c,-0.05,1.38,0);          /* saddle blanket */
+  deerB.tor(0.30,0.06,0xe2453c,0.68,1.32,0,0,Math.PI/2,0); /* collar */
+  [-0.16,0,0.16].forEach(function(dz){
+    deerB.sph(0.055,0xf2c14e,0.78,1.10,dz);
+  });
+  deerB.cone(0.14,0.4,0x8a5a30,-0.78,1.2,0,0,0,1.9,7);     /* tail */
+  deer.add(meshFrom(deerB));
+  var deerHead = new THREE.Group();
+  deerHead.position.set(0.72,1.30,0); deer.add(deerHead);
+  var dhB = new Builder();
+  dhB.cyl(0.16,0.22,0.55,0x9a6a42,0.08,0.18,0,0,0,-0.55,9);
+  dhB.box(0.52,0.34,0.34,0xa8744a,0.38,0.48,0);
+  dhB.box(0.3,0.24,0.26,0xc99a6a,0.68,0.42,0);
+  dhB.sph(0.09,0xe2453c,0.86,0.48,0);                      /* red nose */
+  dhB.sph(0.045,0x222222,0.48,0.58,0.18);
+  dhB.sph(0.045,0x222222,0.48,0.58,-0.18);
+  [-1,1].forEach(function(side){
+    dhB.cone(0.09,0.3,0x9a6a42,0.16,0.62,side*0.24,side*1.1,0,-0.3,7);
+    dhB.cyl(0.035,0.05,0.75,0xd9c39a,0.05,0.95,side*0.20,side*0.35,0,0.25,6);
+    dhB.cyl(0.025,0.035,0.45,0xd9c39a,0.22,1.12,side*0.30,side*0.5,0,-0.7,6);
+    dhB.cyl(0.025,0.035,0.4,0xd9c39a,-0.12,1.18,side*0.26,side*0.4,0,0.8,6);
+  });
+  deerHead.add(meshFrom(dhB));
+  addObstacle(4.85,6.7,0.72,1.45);
+  animPiece('garden', function(t){
+    deerHead.rotation.z = Math.sin(t*1.6)*0.10 - 0.03;
+    deerHead.rotation.y = Math.sin(t*0.7)*0.16;
+    deer.position.y = Math.abs(Math.sin(t*3.2))*0.015;
+  });
+  /* snow fort, south-west: low U of snow walls + flag */
+  var fort = new Builder();
+  fort.box(2.6,0.85,0.55,0xeaf6ff,-5.4,0.43,7.85);
+  fort.box(0.55,0.85,1.9,0xeaf6ff,-6.65,0.43,7.0);
+  fort.box(0.55,0.85,1.9,0xdceefb,-4.15,0.43,7.0);
+  fort.box(2.7,0.14,0.65,0xffffff,-5.4,0.92,7.85);
+  fort.box(0.65,0.14,2.0,0xffffff,-6.65,0.92,7.0);
+  fort.box(0.65,0.14,2.0,0xffffff,-4.15,0.92,7.0);
+  for (var fb=0;fb<5;fb++)
+    fort.sph(0.17,0xffffff,-6.3+fb*0.45,1.02,7.85,1,0.75,1);
+  fort.cyl(0.03,0.03,1.5,0x7a4a21,-5.4,1.55,7.85,0,0,0,6);
+  fort.box(0.62,0.38,0.04,0xe2453c,-5.06,2.08,7.85);
+  fort.sph(0.3,0xffffff,-5.4,0.28,7.0,1,0.8,1);
+  fort.sph(0.22,0xffffff,-4.85,0.2,6.7,1,0.8,1);
+  g.add(meshFrom(fort));
+  addSolid(-6.7,-4.1,7.55,8.15,0.99);
+  addSolid(-6.95,-6.35,6.0,7.9,0.99);
+  addSolid(-4.45,-3.85,6.0,7.9,0.99);
+  /* birdbath + sundial, west-centre */
+  var bath = new Builder();
+  bath.cyl(0.34,0.44,0.18,0xb9c4cc,-8.7,0.09,-1.9,0,0,0,11);
+  bath.cyl(0.13,0.2,0.75,0xb9c4cc,-8.7,0.55,-1.9,0,0,0,9);
+  bath.cyl(0.52,0.28,0.2,0xc9d2d9,-8.7,1.0,-1.9,0,0,0,13);
+  bath.cyl(0.46,0.46,0.05,0x9fd4ee,-8.7,1.11,-1.9,0,0,0,13);
+  bath.sph(0.11,0x3e92cc,-8.45,1.22,-1.75);
+  bath.cone(0.07,0.2,0x3e92cc,-8.32,1.24,-1.68,0,0,-1.2,7);
+  bath.cyl(0.5,0.58,0.22,0xb9c4cc,-4.3,0.11,4.8,0,0,0,12);
+  bath.cyl(0.16,0.24,0.7,0x8d99ae,-4.3,0.55,4.8,0,0,0,9);
+  bath.cyl(0.55,0.55,0.09,0xd9a441,-4.3,0.95,4.8,0.35,0,0,16);
+  bath.box(0.06,0.3,0.4,0x8a5a30,-4.3,1.08,4.72,0.5,0,0);
+  g.add(meshFrom(bath));
+  addObstacle(-8.7,-1.9,0.5,1.12);
+  addObstacle(-4.3,4.8,0.55,1.0);
+
   /* ramps + bridges joining deck, picnic table, bench and woodpile */
   var structB = new Builder();
   buildStructures(structB, 'garden');
   g.add(meshFrom(structB));
-})();
+}
 
 /* ---- biome 3: santa's workshop ---- */
-(function buildWorkshop(){
+function buildWorkshopArena(){
   obstacles = obstacleSets.workshop;
   solids = solidSets.workshop;
   var g = new THREE.Group();
@@ -2256,19 +2964,8 @@ function applyBiome(){
       var knob=off(-len/2+0.55+i*0.95, 0.62);
       b.sph(0.05,0xf2c14e,knob[0],0.62,knob[1]);
     }
-    var toyCols=[0xe2453c,0x3e92cc,0xf2b134,0x5dbb63,0xf49ac1,0x9b5de5];
-    for (var t=0;t<n;t++){
-      /* toys along the back edge of the bench, solid, with the front
-         strip of the bench top left clear to roll along */
-      var q=off(-len/2+0.55+t*0.95, -0.36);
-      if (t%3===0){ b.box(0.42,0.42,0.42,toyCols[t%6],q[0],1.27,q[1],0,t*0.6,0);
-                    b.box(0.3,0.3,0.3,toyCols[(t+2)%6],q[0],1.63,q[1],0,t,0); }
-      else if (t%3===1){ b.sph(0.26,toyCols[t%6],q[0],1.3,q[1]);
-                         b.sph(0.17,toyCols[(t+3)%6],q[0],1.66,q[1]); }
-      else { b.cone(0.3,0.62,toyCols[t%6],q[0],1.37,q[1],0,0,0,9);
-             b.sph(0.09,0xffd23f,q[0],1.74,q[1]); }
-      addSolid(q[0]-0.27,q[0]+0.27,q[1]-0.27,q[1]+0.27,1.85,1.05);
-    }
+    /* toys along the back edge of the bench are anchored collectible
+       items (see DECOR_PROPS / spawnItems), front strip left clear */
     var e1=off(-len/2+0.4,0), e2=off(len/2-0.4,0);
     obstacleRow(e1[0],e1[1],e2[0],e2[1],0.72,1.1,1.05,true);
   }
@@ -2301,13 +2998,9 @@ function applyBiome(){
   b.box(1.8,1.6,0.7,0x2b1a12,7.8,0.9,8.15);
   b.cone(0.42,1.1,0xff9f1c,7.8,0.95,7.95,0,0,0.08,8);
   b.cone(0.26,0.8,0xffd23f,7.92,0.85,7.9,0,0,-0.1,8);
-  [-1.1,0,1.1].forEach(function(dx,i){
-    b.box(0.52,0.9,0.14,[0xe2453c,0x2a7d4f,0xf2c14e][i],7.8+dx,2.35,7.9);
-    b.box(0.54,0.2,0.16,0xffffff,7.8+dx,2.78,7.9);
-  });
+  /* stockings: collectible items on the hearth (DECOR_PROPS) */
   addSolid(6.0,9.6,7.95,8.95,2.9);                   /* fireplace */
   addSolid(5.8,9.8,7.77,9.03,3.16,2.85);             /* mantel shelf */
-  addSolid(6.44,9.16,7.83,7.97,2.88,1.88);           /* stockings */
   addSolid(-1.65,1.65,-9.0,-8.78,4.1,0.8);           /* round window frame */
   /* the workshop tree in the north-east corner... benches permitting,
      it stands south-west instead, with presents and a toy sack */
@@ -2322,46 +3015,15 @@ function applyBiome(){
     b.sph(0.1,cols[k%4],-9.9+Math.cos(ka)*kr,ky,7.3+Math.sin(ka)*kr);
   }
   addObstacle(-9.9,7.3,1.48);
-  [[-7.9,7.9,0.8,0xe2453c],[-8.6,6.1,0.62,0x3e92cc],[9.9,-6.9,0.72,0x2a7d4f]]
-  .forEach(function(p,i){
-    b.box(p[2],p[2]*0.85,p[2],p[3],p[0],p[2]*0.43,p[1],0,i*0.5,0);
-    b.box(p[2]*0.24,p[2]*0.88,p[2]*1.02,0xf2c14e,p[0],p[2]*0.43,p[1],0,i*0.5,0);
-    addSolid(p[0]-p[2]*0.70,p[0]+p[2]*0.70,p[1]-p[2]*0.70,p[1]+p[2]*0.70,p[2]*0.9);
-  });
-  /* santa sack + rocking horse props */
-  b.sph(0.85,0xa52a24,-6.9,0.72,7.6,1,0.95,1);
-  b.cyl(0.48,0.66,0.44,0x8e2320,-6.9,1.4,7.6,0,0,0,11);
-  b.tor(0.5,0.08,0xf2c14e,-6.9,1.56,7.6,Math.PI/2,0,0);
-  b.sph(0.3,0x3e92cc,-7.15,1.62,7.45); b.sph(0.24,0xf2b134,-6.6,1.66,7.7);
-  addObstacle(-6.9,7.6,0.9,1.7);
-  b.tor(0.85,0.07,0x96622f,9.6,0.42,6.6,0,Math.PI/2,0);
-  b.tor(0.85,0.07,0x96622f,10.25,0.42,6.6,0,Math.PI/2,0);
-  b.sph(0.46,0xd9a05b,9.92,1.12,6.6,0.85,0.9,1.55);
-  b.box(0.46,0.18,0.58,0xe2453c,9.92,1.44,6.55);
-  b.sph(0.27,0xd9a05b,9.92,1.66,7.3,0.8,1.15,1.3,0.5,0,0);
-  b.box(0.13,0.68,0.26,0x7a4a21,9.92,1.66,7.05,0.55,0,0);
-  [[9.7,7.05],[10.14,7.05],[9.7,6.15],[10.14,6.15]].forEach(function(p){
-    b.cyl(0.09,0.1,0.7,0xd9a05b,p[0],0.72,p[1],p[1]>6.6?-0.35:0.35,0,0,8); });
-  addSolid(9.45,10.4,5.72,7.65,1.9);                 /* rocking horse */
-  /* a toy train waiting on the track */
-  b.box(0.62,0.2,1.3,0x2b2d42,8.35,0.3,3.4,0,Math.PI/2,0);
-  b.cyl(0.26,0.26,0.78,0x2a7d4f,7.95,0.66,3.4,0,0,Math.PI/2,12);
-  b.cyl(0.11,0.16,0.38,0x2b2d42,7.62,1.02,3.4,0,0,0,9);
-  b.box(0.64,0.7,0.55,0x2a7d4f,8.75,0.75,3.4);
-  b.box(0.72,0.11,0.64,0xa52a24,8.75,1.15,3.4);
-  [[7.7,3.08],[8.15,3.08],[8.7,3.08],[7.7,3.72],[8.15,3.72],[8.7,3.72]]
-  .forEach(function(p){ b.cyl(0.19,0.19,0.1,0xc62f27,p[0],0.19,p[1],Math.PI/2,0,0,11); });
-  addSolid(7.68,9.02,3.08,3.72,1.22);                /* toy train */
+  /* presents, santa sack, rocking horse and the toy train on its
+     track: anchored collectible items (DECOR_PROPS) */
   /* corner platforms filling the bench L-junctions; toy in the back
      corner so the turn from bridge to bench stays open */
   [[-11.34,-8.15],[11.34,-8.15]].forEach(function(p){
     b.box(1.28,0.14,1.25,0x96622f,p[0],0.98,p[1]);
     b.box(1.1,0.72,1.05,0x7a4a21,p[0],0.52,p[1]);
-    var tx = p[0] + (p[0]<0 ? -0.25 : 0.25);
-    b.box(0.44,0.44,0.44,0xe2453c,tx,1.27,-8.40,0,0.5,0);
-    b.sph(0.2,0xf2c14e,tx,1.68,-8.40);
+    /* corner toy: a collectible item (DECOR_PROPS) */
     addObstacle(p[0],p[1],0.72,1.05,true);
-    addSolid(tx-0.32,tx+0.32,-8.72,-8.08,1.88,1.05);
   });
   /* central work table on the rug, toys in progress */
   b.box(4.0,0.14,2.0,0x96622f,-2.2,0.83,2.2);
@@ -2370,25 +3032,300 @@ function applyBiome(){
     b.cyl(0.09,0.11,0.8,0x7a4a21,p[0],0.4,p[1],0,0,0,8);
     addObstacle(p[0],p[1],0.11,0.8);   /* table leg collider */
   });
-  b.box(0.52,0.52,0.52,0x3e92cc,-3.5,1.17,1.8,0,0.4,0);
-  b.sph(0.3,0xf49ac1,-1.1,1.21,2.6);
-  /* cone in the north-east corner, clear of the ramp landing */
-  b.cone(0.34,0.7,0x2a7d4f,-0.55,1.26,1.55,0,0,0,9);
-  b.sph(0.1,0xffd23f,-0.55,1.72,1.55);
+  /* toys in progress on the table (cone clear of the ramp landing):
+     collectible items (DECOR_PROPS) */
   obstacleRow(-3.7,2.2,-0.7,2.2,0.88,1.0,0.9,true);
-  addSolid(-3.87,-3.13,1.43,2.17,1.43,0.9);          /* toy block */
-  addSolid(-1.40,-0.80,2.30,2.90,1.51,0.9);          /* toy ball */
-  addSolid(-0.89,-0.21,1.21,1.89,1.82,0.9);          /* toy cone */
   /* hearth slab in front of the fireplace */
   b.box(3.6,0.18,0.7,0x8d99ae,7.8,0.09,7.6);
   b.box(3.7,0.05,0.78,0xb9c4cc,7.8,0.165,7.6);
   g.add(meshFrom(b));
 
+  /* ---- big set pieces: the toy factory floor ----
+     A conveyor line with a gantry machine carries toys south, a
+     wrapping machine with crank + gears stands east, human-sized
+     animatronic elves work both (and the central table), a gear
+     clock ticks over the north bench, an overhead crane ferries a
+     present, and a giant jack-in-the-box bobs under the bridge. */
+  var mach = new Builder();
+  /* conveyor belt, south-centre */
+  mach.box(5.6,0.16,0.78,0x2b2d42,1.8,0.74,6.6);
+  mach.box(5.6,0.07,0.6,0x44475e,1.8,0.845,6.6);
+  mach.box(5.6,0.2,0.09,0xe2453c,1.8,0.88,6.16);
+  mach.box(5.6,0.2,0.09,0xe2453c,1.8,0.88,7.04);
+  for (var rl=0;rl<8;rl++)
+    mach.cyl(0.11,0.11,0.86,0x8d99ae,-0.65+rl*0.7,0.66,6.6,Math.PI/2,0,0,10);
+  [[-0.8,6.3],[-0.8,6.9],[1.8,6.3],[1.8,6.9],[4.4,6.3],[4.4,6.9]]
+  .forEach(function(p){
+    mach.box(0.14,0.68,0.14,0x5d6b7a,p[0],0.34,p[1]);
+  });
+  /* feed hopper at the west end, collection bin at the east end */
+  mach.cone(0.62,0.85,0xf2b134,-1.55,1.55,6.6,Math.PI,0,0,12);
+  mach.cyl(0.2,0.2,0.4,0xd97b29,-1.55,1.95,6.6,0,0,0,10);
+  mach.box(0.12,1.5,0.12,0x5d6b7a,-1.95,0.75,6.25);
+  mach.box(0.12,1.5,0.12,0x5d6b7a,-1.95,0.75,6.95);
+  mach.box(0.95,0.75,1.05,0x2a7d4f,5.15,0.38,6.6);
+  mach.box(1.05,0.1,1.15,0x35965e,5.15,0.8,6.6);
+  mach.box(0.5,0.5,0.5,0xe2453c,5.05,1.05,6.45,0,0.4,0);
+  mach.box(0.42,0.42,0.42,0x3e92cc,5.35,1.0,6.85,0,-0.3,0);
+  mach.sph(0.24,0xf49ac1,4.95,1.02,6.9);
+  addSolid(-1.0,4.6,6.12,7.08,0.98);
+  addSolid(-2.2,-0.95,5.95,7.25,2.15,0.9);
+  addSolid(4.62,5.68,6.02,7.18,1.3);
+  /* gantry machine straddling the belt */
+  mach.box(0.22,2.3,0.22,0x1d6f8e,1.7,1.15,5.98);
+  mach.box(0.22,2.3,0.22,0x1d6f8e,1.7,1.15,7.22);
+  mach.box(0.5,0.55,1.7,0x2a9db8,1.7,2.35,6.6);
+  mach.box(0.56,0.14,1.76,0xf2c14e,1.7,2.68,6.6);
+  mach.cone(0.4,0.6,0xf2b134,1.7,1.85,6.6,Math.PI,0,0,11);
+  mach.cyl(0.09,0.09,0.5,0x8d99ae,1.7,1.42,6.6,0,0,0,8);
+  mach.box(0.34,0.22,0.5,0xe2453c,1.7,1.12,6.6);
+  mach.cyl(0.05,0.05,0.8,0x5d6b7a,2.25,2.9,6.6,0,0,0,7);
+  mach.sph(0.16,0xffffff,2.25,3.42,6.6,1,0.75,1);
+  mach.sph(0.12,0xffffff,2.42,3.58,6.6,1,0.75,1);
+  addSolid(1.58,1.82,5.86,6.10,2.3);
+  addSolid(1.58,1.82,7.10,7.34,2.3);
+  addSolid(1.42,1.98,5.72,7.48,2.75,1.0);
+  g.add(meshFrom(mach));
+  var gantryGear1 = gearMesh(0.34, 9, 0.12, 0xd9a441, 0x8a5a30);
+  gantryGear1.position.set(1.42,1.72,5.98); gantryGear1.rotation.y = Math.PI/2;
+  g.add(gantryGear1);
+  var gantryGear2 = gearMesh(0.24, 8, 0.12, 0xe2453c, 0x8a5a30);
+  gantryGear2.position.set(1.42,1.72,7.22); gantryGear2.rotation.y = Math.PI/2;
+  g.add(gantryGear2);
+  /* toys riding the belt, looping west -> east */
+  var beltToys = [];
+  var beltToyCols=[0xe2453c,0x3e92cc,0xf2b134,0x5dbb63,0xf49ac1];
+  for (var bt=0;bt<5;bt++){
+    var tb = new Builder();
+    if (bt%3===0){ tb.box(0.34,0.34,0.34,beltToyCols[bt],0,0.17,0,0,0.3,0);
+      tb.box(0.37,0.09,0.1,0xfff3e0,0,0.17,0); tb.box(0.1,0.09,0.37,0xfff3e0,0,0.17,0); }
+    else if (bt%3===1) tb.sph(0.19,beltToyCols[bt],0,0.19,0);
+    else { tb.cyl(0.16,0.2,0.3,beltToyCols[bt],0,0.15,0,0,0,0,10);
+      tb.sph(0.13,0xfff3e0,0,0.42,0); tb.cone(0.12,0.26,0xe2453c,0,0.62,0,0,0,0,8); }
+    var toyMesh = meshFrom(tb);
+    toyMesh.position.set(-0.6+bt*1.15, 0.88, 6.6);
+    g.add(toyMesh);
+    beltToys.push({ mesh:toyMesh, off:bt*1.15 });
+  }
+  animPiece('workshop', function(t){
+    gantryGear1.rotation.x = t*2.4;
+    gantryGear2.rotation.x = -t*3.4;
+    beltToys.forEach(function(toy){
+      var x = -0.7 + ((toy.off + t*0.55) % 5.4);
+      toy.mesh.position.x = x;
+      toy.mesh.position.y = 0.88 + Math.abs(Math.sin(t*7+toy.off*3))*0.012;
+      toy.mesh.rotation.y = Math.sin(t*2+toy.off)*0.15;
+    });
+  });
+  /* wrapping machine, east-centre: cabinet, hopper, chute, pipes */
+  var wrap = new Builder();
+  wrap.box(2.0,1.9,1.8,0x2a7d8f,7.7,0.95,-3.6);
+  wrap.box(2.1,0.16,1.9,0x3596ab,7.7,1.98,-3.6);
+  wrap.box(0.08,1.1,1.3,0x1d5a6e,6.68,1.05,-3.6);
+  wrap.box(0.06,0.7,0.95,0x2b2d42,6.63,1.2,-3.6);
+  wrap.cone(0.72,0.95,0xf2b134,7.7,2.55,-3.6,Math.PI,0,0,12);
+  wrap.cyl(0.24,0.24,0.35,0xd97b29,7.7,3.15,-3.6,0,0,0,10);
+  wrap.box(1.15,0.1,0.85,0x8d99ae,6.05,0.62,-3.6,0,0,0.38);  /* chute */
+  wrap.box(0.55,0.55,0.55,0xe2453c,5.72,0.32,-3.6,0,0.35,0);
+  wrap.box(0.58,0.1,0.14,0xfff3e0,5.72,0.32,-3.6,0,0.35,0);
+  wrap.cyl(0.11,0.11,1.7,0xb9c4cc,8.45,2.6,-4.25,0,0,0,9);
+  wrap.cyl(0.11,0.11,1.7,0xb9c4cc,8.45,2.6,-2.95,0,0,0,9);
+  wrap.cyl(0.13,0.13,1.45,0x8d99ae,8.45,3.45,-3.6,Math.PI/2,0,0,9);
+  wrap.sph(0.2,0xffffff,8.45,3.72,-4.25,1,0.7,1);
+  wrap.sph(0.15,0xffffff,8.6,3.88,-4.3,1,0.7,1);
+  for (var lv=0;lv<3;lv++)
+    wrap.cyl(0.07,0.07,0.08,[0xe2453c,0xf2c14e,0x5dbb63][lv],
+             6.62,1.68,-4.05+lv*0.45,0,0,Math.PI/2,9);
+  wrap.box(0.5,0.34,0.06,0xfff3e0,7.7,1.55,-2.68);
+  wrap.box(0.4,0.08,0.07,0xe2453c,7.7,1.62,-2.68);
+  wrap.box(0.4,0.08,0.07,0x3e92cc,7.7,1.48,-2.68);
+  addSolid(6.62,8.78,-4.55,-2.65,2.06);
+  addSolid(5.35,6.62,-4.05,-3.15,0.95);
+  g.add(meshFrom(wrap));
+  /* crank wheel + gears on the machine's east face */
+  var crank = new THREE.Group(); crank.position.set(8.92,1.15,-3.6); g.add(crank);
+  var crankB = new Builder();
+  crankB.tor(0.52,0.07,0xe2453c,0,0,0,0,Math.PI/2,0);
+  crankB.box(0.07,1.0,0.09,0xd9a441,0,0,0);
+  crankB.box(0.07,0.09,1.0,0xd9a441,0,0,0);
+  crankB.cyl(0.11,0.11,0.3,0x8a5a30,0,0,0,0,0,Math.PI/2,9);
+  crankB.cyl(0.06,0.06,0.3,0x7a4a21,0.18,0.52,0,0,0,Math.PI/2,8);
+  crank.add(meshFrom(crankB));
+  addSolid(8.78,9.15,-4.2,-3.0,1.75,0.5);
+  var wrapGear1 = gearMesh(0.3, 9, 0.11, 0xd9a441, 0x5d6b7a);
+  wrapGear1.position.set(7.15,2.28,-2.62); g.add(wrapGear1);
+  var wrapGear2 = gearMesh(0.21, 8, 0.11, 0x3e92cc, 0x5d6b7a);
+  wrapGear2.position.set(7.72,2.42,-2.62); g.add(wrapGear2);
+  animPiece('workshop', function(t){
+    crank.rotation.x = t*1.7;
+    wrapGear1.rotation.z = -t*2.8;
+    wrapGear2.rotation.z = t*4.0;
+  });
+  /* gear clock over the north-west bench */
+  var clockFace = new Builder();
+  clockFace.cyl(0.78,0.78,0.12,0x7a4a21,-5.6,2.62,-8.86,Math.PI/2,0,0,20);
+  clockFace.cyl(0.66,0.66,0.14,0xfff3e0,-5.6,2.62,-8.84,Math.PI/2,0,0,20);
+  for (var tick=0;tick<12;tick++){
+    var ta=tick/12*Math.PI*2;
+    clockFace.sph(0.045,0xa52a24,-5.6+Math.cos(ta)*0.54,2.62+Math.sin(ta)*0.54,-8.75);
+  }
+  clockFace.box(0.06,0.44,0.05,0x2b2d42,-5.6,2.76,-8.74,0,0,-0.6);
+  clockFace.box(0.06,0.34,0.05,0x2b2d42,-5.48,2.56,-8.74,0,0,1.25);
+  g.add(meshFrom(clockFace));
+  addSolid(-6.42,-4.78,-9.0,-8.68,3.45,1.8);
+  var clockGear1 = gearMesh(0.3, 9, 0.1, 0xd9a441, 0x8a5a30);
+  clockGear1.position.set(-6.85,2.25,-8.8); g.add(clockGear1);
+  var clockGear2 = gearMesh(0.22, 8, 0.1, 0xe2453c, 0x8a5a30);
+  clockGear2.position.set(-4.38,2.95,-8.8); g.add(clockGear2);
+  var wsPendulum = new THREE.Group();
+  wsPendulum.position.set(-5.6,1.95,-8.78);
+  var wspB = new Builder();
+  wspB.cyl(0.02,0.02,0.72,0xd9a441,0,-0.36,0,0,0,0,6);
+  wspB.cyl(0.15,0.15,0.05,0xf2c14e,0,-0.78,0,Math.PI/2,0,0,14);
+  wsPendulum.add(meshFrom(wspB));
+  g.add(wsPendulum);
+  animPiece('workshop', function(t){
+    clockGear1.rotation.z = t*1.9;
+    clockGear2.rotation.z = -t*2.6;
+    wsPendulum.rotation.z = Math.sin(t*2.2)*0.3;
+  });
+  /* overhead crane ferrying a present across the floor */
+  var craneBeam = new Builder();
+  craneBeam.box(13.5,0.22,0.3,0x5d6b7a,0,3.42,-1.2);
+  craneBeam.box(13.5,0.08,0.44,0xf2c14e,0,3.28,-1.2);
+  [-6.6,6.6].forEach(function(x){
+    craneBeam.box(0.24,3.42,0.24,0x5d6b7a,x,1.71,-1.2);
+    craneBeam.box(0.5,0.2,0.5,0x44475e,x,0.1,-1.2);
+    addObstacle(x,-1.2,0.3,3.42);
+  });
+  g.add(meshFrom(craneBeam));
+  var trolley = new THREE.Group(); trolley.position.set(0,3.3,-1.2); g.add(trolley);
+  var trolleyB = new Builder();
+  trolleyB.box(0.62,0.4,0.55,0xe2453c,0,0,0);
+  trolleyB.cyl(0.13,0.13,0.6,0x2b2d42,0,0.26,0,Math.PI/2,0,0,10);
+  trolleyB.cyl(0.018,0.018,1.05,0x2b2d42,0,-0.72,0,0,0,0,5);
+  trolleyB.tor(0.09,0.028,0xd9a441,0,-1.28,0);
+  trolleyB.box(0.52,0.52,0.52,0x9b5de5,0,-1.62,0,0,0.3,0);
+  trolleyB.box(0.55,0.1,0.13,0xfff3e0,0,-1.62,0,0,0.3,0);
+  trolleyB.box(0.13,0.1,0.55,0xfff3e0,0,-1.62,0,0,0.3,0);
+  trolley.add(meshFrom(trolleyB));
+  animPiece('workshop', function(t){
+    trolley.position.x = Math.sin(t*0.32)*4.6;
+    trolley.rotation.z = Math.cos(t*0.32)*0.05;
+  });
+  /* giant jack-in-the-box under the north bridge */
+  var jack = new Builder();
+  jack.box(1.3,1.0,1.3,0x9b5de5,0,0.5,-5.6);
+  jack.box(1.36,0.14,1.36,0xf2c14e,0,1.04,-5.6);
+  jack.box(0.9,0.65,0.06,0xe2453c,0,0.5,-4.93);
+  jack.oct(0.2,0xffd23f,0,0.52,-4.88,1,1.3,0.35);
+  jack.box(0.06,0.65,0.9,0x3e92cc,0.66,0.5,-5.6);
+  jack.box(0.06,0.65,0.9,0x5dbb63,-0.66,0.5,-5.6);
+  jack.box(1.3,0.09,1.3,0x7b4b94,0,1.32,-6.42,0.95,0,0);   /* sprung lid */
+  g.add(meshFrom(jack));
+  addObstacle(0,-5.6,0.85,1.1);
+  var jackHead = new THREE.Group(); jackHead.position.set(0,1.05,-5.6); g.add(jackHead);
+  var jhB = new Builder();
+  for (var spring=0;spring<4;spring++)
+    jhB.tor(0.17-spring*0.012,0.03,0x8d99ae,0,0.1+spring*0.13,0,Math.PI/2,0,0);
+  jhB.sph(0.34,0xffd9b3,0,0.82,0);
+  jhB.sph(0.09,0xe2453c,0,0.78,0.32);
+  jhB.sph(0.05,0x222222,-0.13,0.92,0.30);
+  jhB.sph(0.05,0x222222,0.13,0.92,0.30);
+  jhB.sph(0.09,0xf49ac1,-0.22,0.70,0.25,1,0.7,0.5);
+  jhB.sph(0.09,0xf49ac1,0.22,0.70,0.25,1,0.7,0.5);
+  jhB.cone(0.2,0.55,0xe2453c,-0.16,1.28,0,0,0,0.45,9);
+  jhB.cone(0.2,0.55,0x3e92cc,0.16,1.28,0,0,0,-0.45,9);
+  jhB.sph(0.07,0xf2c14e,-0.30,1.52,0);
+  jhB.sph(0.07,0xf2c14e,0.30,1.52,0);
+  jhB.cyl(0.05,0.06,0.55,0x5dbb63,-0.42,0.55,0,0,0,0.9,7);
+  jhB.cyl(0.05,0.06,0.55,0x5dbb63,0.42,0.55,0,0,0,-0.9,7);
+  jhB.sph(0.09,0xfff3e0,-0.66,0.72,0);
+  jhB.sph(0.09,0xfff3e0,0.66,0.72,0);
+  jackHead.add(meshFrom(jhB));
+  animPiece('workshop', function(t){
+    jackHead.position.y = 1.05 + Math.sin(t*2.6)*0.09;
+    jackHead.rotation.y = Math.sin(t*1.3)*0.45;
+    jackHead.rotation.z = Math.sin(t*2.6+1.2)*0.08;
+  });
+  /* barrels + crates, south-west */
+  var barrels = new Builder();
+  [[-8.5,4.7,0xe2453c],[-7.75,5.15,0x3e92cc],[-8.35,5.6,0xf2b134]]
+  .forEach(function(p){
+    barrels.cyl(0.36,0.36,0.95,p[2],p[0],0.48,p[1],0,0,0,12);
+    barrels.tor(0.37,0.035,0x5a3a1a,p[0],0.78,p[1],Math.PI/2,0,0);
+    barrels.tor(0.37,0.035,0x5a3a1a,p[0],0.2,p[1],Math.PI/2,0,0);
+    addObstacle(p[0],p[1],0.42,0.95);
+  });
+  barrels.box(0.85,0.85,0.85,0xc98a4b,-7.55,0.43,4.35,0,0.2,0);
+  barrels.box(0.65,0.65,0.65,0xb57e4e,-7.5,1.18,4.4,0,-0.15,0);
+  barrels.box(0.5,0.5,0.5,0xe2453c,-7.5,1.76,4.4,0,0.5,0);
+  addSolid(-8.0,-7.1,3.9,4.8,1.52);
+  g.add(meshFrom(barrels));
+  /* ---- animatronic elves at work ---- */
+  var elf1 = makeElf(0x2a7d4f, 0xe2453c, 0xffd9b3);   /* conveyor hammer elf */
+  elf1.grp.position.set(0.55,0,5.42);
+  elf1.grp.rotation.y = 0.25;
+  var hammerB = new Builder();
+  hammerB.cyl(0.03,0.03,0.5,0x8a5a30,0.11,-0.72,0.1,0.5,0,0,7);
+  hammerB.box(0.24,0.15,0.15,0x8d99ae,0.11,-0.92,0.22);
+  elf1.armR.add(meshFrom(hammerB));
+  g.add(elf1.grp);
+  addObstacle(0.55,5.42,0.42,1.6);
+  animPiece('workshop', function(t){
+    var hit = Math.pow(Math.max(0, Math.sin(t*3.4)), 1.6);
+    elf1.armR.rotation.x = -0.5 - hit*1.15;
+    elf1.armL.rotation.x = -0.35 - hit*0.25;
+    elf1.body.rotation.x = hit*0.10;
+    elf1.body.position.y = Math.abs(Math.sin(t*3.4))*0.02;
+    elf1.head.rotation.x = 0.18 + hit*0.16;
+    elf1.head.rotation.y = Math.sin(t*0.85)*0.14;
+  });
+  var elf2 = makeElf(0xe2453c, 0x2a7d4f, 0xffc9a3);   /* wrapping-machine elf */
+  elf2.grp.position.set(5.55,0,-2.15);
+  elf2.grp.rotation.y = Math.PI/2 - 0.5;
+  g.add(elf2.grp);
+  addObstacle(5.55,-2.15,0.42,1.6);
+  animPiece('workshop', function(t){
+    elf2.armR.rotation.z = -2.45 + Math.sin(t*4.2)*0.38;   /* big wave */
+    elf2.armR.rotation.x = Math.sin(t*4.2+0.6)*0.15;
+    elf2.armL.rotation.x = Math.sin(t*2.1)*0.3 - 0.2;
+    elf2.head.rotation.y = Math.sin(t*1.05)*0.5;
+    elf2.head.rotation.z = Math.sin(t*2.1)*0.08;
+    elf2.body.position.y = Math.abs(Math.sin(t*4.2))*0.035;
+    elf2.body.rotation.y = Math.sin(t*1.05)*0.12;
+  });
+  var elf3 = makeElf(0x3e92cc, 0xf2b134, 0xffd9b3);   /* central-table painter */
+  elf3.grp.position.set(-5.05,0,2.2);
+  elf3.grp.rotation.y = Math.PI/2;
+  var brushB = new Builder();
+  brushB.cyl(0.022,0.022,0.42,0x8a5a30,0.11,-0.68,0.08,0.6,0,0,6);
+  brushB.cone(0.05,0.16,0xe2453c,0.11,-0.86,0.2,2.6,0,0,7);
+  elf3.armR.add(meshFrom(brushB));
+  g.add(elf3.grp);
+  addObstacle(-5.05,2.2,0.42,1.6);
+  animPiece('workshop', function(t){
+    elf3.armR.rotation.x = -0.95 + Math.sin(t*2.8)*0.34;
+    elf3.armR.rotation.z = -0.25 + Math.cos(t*2.8)*0.18;
+    elf3.armL.rotation.x = -0.55 + Math.sin(t*1.4)*0.12;
+    elf3.head.rotation.x = 0.28 + Math.sin(t*2.8)*0.07;
+    elf3.head.rotation.y = Math.sin(t*0.7)*0.2;
+    elf3.body.rotation.x = 0.06 + Math.sin(t*2.8)*0.035;
+  });
+
   /* ramps + bridges: the whole bench perimeter is one network */
   var structB = new Builder();
   buildStructures(structB, 'workshop');
   g.add(meshFrom(structB));
-})();
+}
+/* arenas build lazily on first visit, so first load only pays
+   for the starting biome */
+var arenaBuilders = { kitchen:buildKitchenArena,
+                      garden:buildGardenArena,
+                      workshop:buildWorkshopArena };
+function ensureArena(biome){
+  if (!arenaGroups[biome] && arenaBuilders[biome]) arenaBuilders[biome]();
+}
 
 /* ---- the ball ---- */
 var BALL_START_D = level().start;
@@ -2929,9 +3866,9 @@ function updateParticles(dt){
 }
 
 /* ================= game state ================= */
-var state = 'title';   /* title | roll | haul | decorating | viewer */
+var state = 'title';   /* title | roll | haul | decorating | topper | topperCine | viewer */
 var ballD = BALL_START_D;
-var ballPos = new THREE.Vector3(-0.8, BALL_START_D/2, 0.2);
+var ballPos = new THREE.Vector3(0.4, BALL_START_D/2, 3.0);
 var ballVel = new THREE.Vector3();
 var items = [];        /* {type,color,size,x,z,rotY,taken,wobble,vx,vz,instMesh,instIndex} */
 var collected = [];    /* {type,color,size} in pickup order */
@@ -2939,13 +3876,11 @@ var rollStartTime = 0, rollElapsed = 0;
 var toastTimer = 0, lastThud = 0;
 
 var hud = document.getElementById('hud');
-var hudCount = document.getElementById('hudCount');
-var hudBall = document.getElementById('hudBall');
-var hudMax = document.getElementById('hudMax');
-var hudLong = document.getElementById('hudLong');
-var hudArrow = document.getElementById('hudArrow');
-var hudNext = document.getElementById('hudNext');
+var hudRecent = document.getElementById('hudRecent');
 var progressBar = document.getElementById('progressBar');
+function setProgress(n){
+  progressBar.style.width = (GOAL ? Math.min(100, n/GOAL*100) : 0) + '%';
+}
 var toast = document.getElementById('toast');
 
 function showToast(msg, good, ms){
@@ -2955,11 +3890,17 @@ function showToast(msg, good, ms){
 }
 var lastHudPop = 0;
 function updateHUD(pop){
-  hudCount.textContent = collected.length;
-  hudBall.textContent = '⌀' + fmtSize(ballD).replace(' ','');
-  hudMax.textContent = fmtSize(ballD*ROLL_UP_RATIO).replace(' ','');
-  hudLong.textContent = fmtSize(ballD*LONG_RATIO).replace(' ','');
-  progressBar.style.width = (collected.length/GOAL*100) + '%';
+  /* the top bar shows the ball size, progress toward the level
+     goal (collected/goal, plus the bar under it), and the most
+     recently rolled-up item */
+  var last = collected[collected.length-1];
+  var head = '<span class="ballSize">⌀' + fmtSize(ballD).replace(' ','') +
+    '</span> <span class="sep">·</span> <span class="count">' +
+    collected.length + '<span class="goal">/' + GOAL + '</span></span>' +
+    ' <span class="sep">·</span> ';
+  if (last) hudRecent.innerHTML = head + '<span class="plus">+</span> ' + last.type.name;
+  else hudRecent.innerHTML = head + 'Roll up something!';
+  setProgress(collected.length);
   if (pop){
     /* pickups can land in bursts — don't restart the pop animation each time */
     var now = performance.now();
@@ -3013,6 +3954,256 @@ function writeInstance(it){
   _m4.compose(_ipos, _iquat, _iscl);
   it.instMesh.setMatrixAt(it.instIndex, _m4);
   it.instMesh.instanceMatrix.needsUpdate = true;
+  if (it.glowMesh){
+    it.glowMesh.setMatrixAt(it.instIndex, _m4);
+    it.glowMesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/* ---- decor props: everything item-like can be rolled up eventually ----
+   The props that dress each arena (candles, kettle, plates, presents,
+   bench toys, the toy train...) are real collectible items placed at
+   their decor spots, not fixed scenery. They are ANCHORED: they never
+   move when the ball pushes them — they just wobble — until the ball
+   is big enough to roll them up. Architecture, furniture platforms,
+   trees and other landscape stay scenery. Each prop is sized to the
+   level (clamped against the starting ball) and its effective size
+   is a thin prop's volume share, so most props become rollable by
+   roughly 2.7x the starting diameter. Its longest side, though, is
+   the model's true longest side: a big set piece like the toy
+   train or rocking horse only rolls up once the ball is clearly
+   bigger than it is — nothing visibly larger than the ball can
+   ever be rolled up. Oversized props are also scaled down a
+   touch so that moment still arrives before the goal.
+   Entry: [typeId, color, x, y, z, decorSize, rotY] */
+var DECOR_PROPS = {
+  kitchen: [
+    ['pillar',0xe2453c, 4.7,1.135,8.68,0.55,0],   /* sideboard candles */
+    ['pillar',0xfff3e0, 6.2,1.135,8.68,0.55,0],
+    ['pillar',0x2a7d4f, 7.7,1.135,8.68,0.55,0],
+    ['pillar',0xfff3e0, 6.85,0.865,0.8,0.55,0],   /* dining wreath candle */
+    ['wreath',0x2a7d4f, 6.85,0.865,0.8,1.1,0],
+    ['plate',0xffffff, 4.4,0.865,0.15,0.6,0],     /* dinner plates */
+    ['plate',0xffffff, 6.8,0.865,0.15,0.6,0],
+    ['plate',0xffffff, 4.4,0.865,1.45,0.6,0],
+    ['plate',0xffffff, 6.8,0.865,1.45,0.6,0],
+    ['teapot',0xe2453c, -8.5,0.98,-8.6,0.62,0],   /* kettle on the stove */
+    ['plate',0x3e92cc, -6.6,0.98,-8.35,0.84,0],   /* counter fruit bowl */
+    ['apple',0xe2453c, -2.55,1.04,-8.35,0.28,0],  /* apples on the board */
+    ['apple',0xf2b134, -2.25,1.04,-8.2,0.28,0],
+    ['jar',0xe8dcc3, -1.5,0.98,-8.55,0.48,0],
+    ['jar',0xf2c14e, -1.05,0.98,-8.55,0.48,0],
+    ['toaster',0xe2453c, -11.4,0.98,-3.6,0.85,0],
+    ['mug',0x3e92cc, -11.35,0.98,-1.6,0.3,0],
+    ['mug',0xf49ac1, -11.35,0.98,-0.9,0.3,0],
+    ['plate',0xe2453c, -5.65,1.015,-3.55,1.0,0],  /* island fruit bowl */
+    ['book',0x9b2226, -3.3,1.015,-3.15,0.7,-0.25],
+    ['gift',0xe2453c, 8.3,0,-7.9,0.85,0],         /* presents by the tree */
+    ['gift',0x2a7d4f, 9.35,0,-7.65,0.68,0.4],
+    ['gift',0x3e92cc, 7.35,0,-7.75,0.62,0.8],
+    ['gift',0xe2453c, 7.6,0,-7.0,0.58,1.2],
+    ['lamp',0xf2b134, 11.2,0,7.7,1.9,0],          /* floor lamp */
+    ['plant',0x2a7d4f, -10.7,0,7.5,1.6,0],        /* big plant */
+    ['plate',0x3e92cc, -6.05,0.95,4.25,0.8,0],    /* bowl on the cart */
+    ['book',0x2a7d4f, 3.1,0.48,-8.4,0.62,0.35],   /* book on the window seat */
+    ['teddy',0xb07d4f, 9.85,0.68,6.1,0.85,-1.2],  /* teddy in the armchair */
+    ['mug',0xe2453c, 9.9,0.63,7.6,0.34,0],        /* cocoa on the side table */
+    ['tinsel',0xdfe6ee, 5.45,1.135,8.22,0.55,0]   /* tinsel coil on the sideboard */
+  ],
+  garden: [
+    ['plate',0xe2453c, 4.15,0.9,-4.35,0.6,0],     /* picnic fruit bowl */
+    ['wreath',0x2a7d4f, -2.6,1.3,-8.68,1.14,0],   /* door wreath */
+    ['birdhouse',0x3e92cc, 3.4,0,-5.6,0.9,0],     /* bird feeder */
+    ['gift',0xe2453c, 1.85,0,-2.75,0.8,0.4],      /* presents under the big tree */
+    ['gift',0x3e92cc, -0.55,0,-2.75,0.66,-0.3],
+    ['lantern',0xa52a24, -6.35,0.99,7.85,0.62,0], /* lantern on the snow fort */
+    ['lights',0xffd23f, -5.9,0.6,-8.1,0.55,0]     /* string lights coiled on the porch */
+  ],
+  workshop: [
+    ['block',0xe2453c, -11.59,1.05,-8.4,0.64,0.5],  /* corner-platform toys */
+    ['block',0xe2453c, 11.59,1.05,-8.4,0.64,0.5],
+    ['block',0x3e92cc, -3.5,0.9,1.8,0.52,0.4],      /* central table toys */
+    ['ball',0xf49ac1, -1.1,0.9,2.6,0.6,0],
+    ['top',0x2a7d4f, -0.55,0.9,1.55,0.68,0],
+    ['gift',0xe2453c, -7.9,0,7.9,0.8,0],
+    ['gift',0x3e92cc, -8.6,0,6.1,0.62,0.5],
+    ['gift',0x2a7d4f, 9.9,0,-6.9,0.72,1.0],
+    ['gift',0xa52a24, -6.9,0,7.6,1.7,0],            /* santa sack */
+    ['rockinghorse',0xd9a05b, 9.92,0,6.6,1.9,0],
+    ['train',0x2a7d4f, 8.35,0,3.4,1.35,Math.PI/2],
+    ['stocking',0xe2453c, 6.7,0.19,7.6,0.9,0],      /* fireplace stockings */
+    ['stocking',0x2a7d4f, 7.8,0.19,7.6,0.9,0],
+    ['stocking',0xf2c14e, 8.9,0.19,7.6,0.9,0],
+    ['ribbon',0xe2453c, -8.5,1.05,-7.82,0.55,0]   /* ribbon coil on the NW bench */
+  ]
+};
+/* workbench toys along each bench's back edge, same spots the decor
+   used to sit in */
+(function(){
+  var benches=[[-6.4,-8.15,0,8.6],[6.6,-8.15,0,7.4],
+               [-11.35,-1.5,Math.PI/2,7.6],[11.35,0.5,-Math.PI/2,6.4]];
+  var toyCols=[0xe2453c,0x3e92cc,0xf2b134,0x5dbb63,0xf49ac1,0x9b5de5];
+  var toyTypes=['block','ball','top'];
+  benches.forEach(function(bn){
+    var x=bn[0], z=bn[1], ry=bn[2], len=bn[3];
+    var c=Math.cos(ry), sn=Math.sin(ry);
+    var n=Math.floor(len/0.95);
+    for (var t=0;t<n;t++){
+      var dx=-len/2+0.55+t*0.95, dz=-0.36;
+      DECOR_PROPS.workshop.push([toyTypes[t%3], toyCols[t%6],
+        x+dx*c+dz*sn, 1.05, z-dx*sn+dz*c, 0.62, ry+t*0.6]);
+    }
+  });
+})();
+
+/* ---- patterned arrangements ----
+   About a quarter of the field is not scattered at random but laid
+   out in deliberate patterns a player can gobble along: domino
+   lines, fairy rings, spirals, hearts, snowflakes, grids, zigzags
+   and trails, on the floor and along furniture tops. Each pattern
+   uses one or two item types in alternating colours, sizes rising
+   along the path. Pattern slots are carved from the same size
+   ladder as the scatter (a low percentile band, so most pattern
+   things roll up right away), so the level's size balance and
+   goal are unchanged. Entry: {k kind, x,z,y centre, r scale (m),
+   a rotation, t type ids, n nominal count} */
+var PATTERN_DEFS = {
+  kitchen: [
+    { k:'domino', x:-7.4, z:1.7,  y:0,     r:1,    a:0.5,  t:['block'],            n:14 },
+    { k:'circle', x:0.8,  z:5.6,  y:0,     r:1.1,  a:0,    t:['bauble'],           n:16 },
+    { k:'spiral', x:5.2,  z:-4.6, y:0,     r:1.25, a:0,    t:['candycane','lights'],n:18 },
+    { k:'zigzag', x:-3.4, z:7.0,  y:0,     r:1,    a:0.1,  t:['cookie'],           n:14 },
+    { k:'heart',  x:9.7,  z:-1.7, y:0,     r:0.95, a:0,    t:['gingerbread'],      n:16 },
+    { k:'grid',   x:0.6,  z:-5.2, y:0,     r:1,    a:0.3,  t:['sugarcube','grape'],n:16 },
+    { k:'rings',  x:-8.2, z:6.6,  y:0,     r:0.95, a:0,    t:['cupcake'],          n:20 },
+    { k:'wave',   x:1.6,  z:3.4,  y:0,     r:1,    a:-0.2, t:['coin'],             n:14 },
+    { k:'domino', x:-6.4, z:-7.92,y:0.98,  r:1,    a:0,    t:['cookie'],           n:12 },
+    { k:'circle', x:5.0,  z:0.8,  y:0.865, r:0.5,  a:0,    t:['bauble'],           n:10 },
+    { k:'line',   x:-5.2, z:4.85, y:0.95,  r:1,    a:0,    t:['cupcake'],          n:9 },
+    { k:'line',   x:4.9,  z:-8.35,y:0.48,  r:1,    a:0,    t:['star'],             n:9 },
+    { k:'domino', x:-4.2, z:-2.62,y:1.015, r:1,    a:0,    t:['book'],             n:10 }
+  ],
+  garden: [
+    { k:'snowflake', x:-6.2, z:-1.4, y:0,    r:1.15, a:0.3,  t:['holly','acorn'],   n:19 },
+    { k:'circle',    x:5.8,  z:2.6,  y:0,    r:1.65, a:0,    t:['snowball'],        n:16 },
+    { k:'tree',      x:-0.4, z:5.9,  y:0,    r:1,    a:0,    t:['pinecone'],        n:17 },
+    { k:'domino',    x:-1.15,z:1.6,  y:0,    r:1,    a:Math.PI/2, t:['mitten'],     n:14 },
+    { k:'spiral',    x:1.3,  z:-0.7, y:0,    r:1.2,  a:0,    t:['tinsel','star'],   n:18 },
+    { k:'zigzag',    x:-6.7, z:5.55, y:0,    r:1,    a:0.05, t:['carrot'],          n:12 },
+    { k:'rings',     x:7.55, z:-3.45,y:0,    r:0.8,  a:0,    t:['bauble'],          n:18 },
+    { k:'heart',     x:8.85, z:0.9,  y:0,    r:0.8,  a:0,    t:['candycane'],       n:16 },
+    { k:'wave',      x:-3.95,z:3.4,  y:0,    r:1,    a:Math.PI/2, t:['star'],       n:14 },
+    { k:'line',      x:-3.6, z:-7.45,y:0.6,  r:1,    a:0,    t:['acorn'],           n:12 },
+    { k:'circle',    x:4.85, z:-4.2, y:0.9,  r:0.48, a:0,    t:['bauble'],          n:10 },
+    { k:'domino',    x:-6.8, z:3.14, y:0.68, r:1,    a:0,    t:['pinecone'],        n:9 },
+    { k:'grid',      x:-11.0,z:1.55, y:0.45, r:1,    a:0,    t:['snowball'],        n:8 }
+  ],
+  workshop: [
+    { k:'domino', x:-7.2, z:-0.3, y:0,    r:1,    a:Math.PI/2, t:['block'],        n:16 },
+    { k:'circle', x:-3.8, z:-5.4, y:0,    r:1.05, a:0,    t:['marble'],               n:16 },
+    { k:'spiral', x:3.9,  z:-5.2, y:0,    r:1.15, a:0,    t:['button','star'],        n:18 },
+    { k:'zigzag', x:-6.2, z:4.55, y:0,    r:1,    a:0.1,  t:['pencil'],               n:14 },
+    { k:'star',   x:2.2,  z:-1.7, y:0,    r:1.1,  a:0.2,  t:['lights','tinsel'],      n:20 },
+    { k:'grid',   x:9.7,  z:4.6,  y:0,    r:1,    a:0.15, t:['puzzlecube'],           n:12 },
+    { k:'rings',  x:-4.6, z:7.7,  y:0,    r:0.9,  a:0,    t:['yoyo'],                 n:18 },
+    { k:'wave',   x:0.1,  z:4.35, y:0,    r:1,    a:0,    t:['top'],                  n:12 },
+    { k:'heart',  x:9.4,  z:-5.65,y:0,    r:0.85, a:0,    t:['candycane'],            n:16 },
+    { k:'domino', x:-2.2, z:2.92, y:0.9,  r:1,    a:0,    t:['block'],                n:10 },
+    { k:'line',   x:-6.4, z:-7.72,y:1.05, r:1,    a:0,    t:['marble'],               n:12 },
+    { k:'circle', x:6.6,  z:-8.15,y:1.05, r:0.42, a:0,    t:['button'],               n:9 },
+    { k:'line',   x:10.95,z:0.5,  y:1.05, r:1,    a:Math.PI/2, t:['top'],             n:10 }
+  ]
+};
+/* local [u,v,tangentAngle] points for a pattern kind */
+function patternPoints(kind, n, spacing, scale){
+  var pts = [], i, a;
+  function linePts(bend){
+    for (i=0;i<n;i++){
+      var u = (i-(n-1)/2)*spacing;
+      pts.push([u, bend(i,u), 0]);
+    }
+  }
+  if (kind==='domino')
+    linePts(function(i){ return Math.sin(i*0.55)*spacing*0.4; });
+  else if (kind==='line')
+    linePts(function(i,u){ return Math.sin(u*1.1)*spacing*0.8; });
+  else if (kind==='wave')
+    linePts(function(i){ return Math.sin(i*0.9)*spacing*1.15; });
+  else if (kind==='zigzag')
+    linePts(function(i){ return (i%2 ? 1 : -1)*spacing*0.9; });
+  else if (kind==='circle'){
+    var rad = Math.max(scale, n*spacing/(Math.PI*2));
+    for (i=0;i<n;i++){ a=i/n*Math.PI*2;
+      pts.push([Math.cos(a)*rad, Math.sin(a)*rad, a+Math.PI/2]); }
+  }
+  else if (kind==='rings'){
+    var outer = Math.ceil(n*0.68), inner = n-outer;
+    for (i=0;i<outer;i++){ a=i/outer*Math.PI*2;
+      pts.push([Math.cos(a)*scale, Math.sin(a)*scale, a+Math.PI/2]); }
+    for (i=0;i<inner;i++){ a=(i+0.5)/Math.max(1,inner)*Math.PI*2;
+      pts.push([Math.cos(a)*scale*0.55, Math.sin(a)*scale*0.55, a+Math.PI/2]); }
+  }
+  else if (kind==='spiral'){
+    /* phyllotaxis sunflower: even density, reads at a glance */
+    var c = scale/Math.sqrt(n);
+    for (i=0;i<n;i++){ a=i*2.39996; var rr=c*Math.sqrt(i+0.5);
+      pts.push([Math.cos(a)*rr, Math.sin(a)*rr, a]); }
+  }
+  else if (kind==='star' || kind==='diamond'){
+    var verts = [], nv = kind==='star' ? 10 : 4;
+    for (i=0;i<nv;i++){ a=i/nv*Math.PI*2 - Math.PI/2;
+      var vr = kind==='star' && i%2 ? scale*0.46 : scale;
+      verts.push([Math.cos(a)*vr, Math.sin(a)*vr]); }
+    var segs = [], total = 0;
+    for (i=0;i<nv;i++){
+      var p=verts[i], q=verts[(i+1)%nv];
+      var len=Math.hypot(q[0]-p[0], q[1]-p[1]);
+      segs.push({ p:p, q:q, len:len, at:total }); total += len;
+    }
+    for (i=0;i<n;i++){
+      var d=i/n*total, seg=segs[0];
+      for (var s2=0;s2<segs.length;s2++)
+        if (d>=segs[s2].at && d<=segs[s2].at+segs[s2].len) seg=segs[s2];
+      var f=seg.len ? (d-seg.at)/seg.len : 0;
+      pts.push([seg.p[0]+(seg.q[0]-seg.p[0])*f,
+                seg.p[1]+(seg.q[1]-seg.p[1])*f,
+                Math.atan2(seg.q[1]-seg.p[1], seg.q[0]-seg.p[0])]);
+    }
+  }
+  else if (kind==='heart'){
+    for (i=0;i<n;i++){
+      var t=i/n*Math.PI*2, sn=Math.sin(t);
+      pts.push([16*sn*sn*sn*scale/17,
+                -(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))*scale/17,
+                t]);
+    }
+  }
+  else if (kind==='tree'){
+    var rows = Math.ceil(Math.sqrt(2*n));
+    for (var r2=0;r2<rows && pts.length<n;r2++)
+      for (var j=0;j<=r2 && pts.length<n;j++)
+        pts.push([(j-r2/2)*spacing*1.35, (r2-rows/2)*spacing*1.25, 0]);
+    if (pts.length<n) pts.push([0, (rows/2+0.6)*spacing*1.25, 0]);
+  }
+  else if (kind==='snowflake'){
+    pts.push([0,0,0]);
+    var per = Math.max(1, Math.floor((n-1)/6));
+    for (var arm=0;arm<6;arm++){
+      a=arm/6*Math.PI*2;
+      for (i=1;i<=per && pts.length<n;i++)
+        pts.push([Math.cos(a)*i*spacing*1.7, Math.sin(a)*i*spacing*1.7, a]);
+    }
+    while (pts.length<n){ a=pts.length*2.4;
+      pts.push([Math.cos(a)*scale, Math.sin(a)*scale, a]); }
+  }
+  else if (kind==='grid'){
+    var cols=Math.ceil(Math.sqrt(n*1.5)), rowsG=Math.ceil(n/cols);
+    for (i=0;i<n;i++)
+      pts.push([((i%cols)-(cols-1)/2)*spacing*1.45,
+                (Math.floor(i/cols)-(rowsG-1)/2)*spacing*1.45, 0]);
+  }
+  else linePts(function(){ return 0; });
+  return pts;
 }
 
 /* ---- scatter the level's things ----
@@ -3038,6 +4229,23 @@ function spawnItems(){
 
   var lvl = level(), D0 = lvl.start;
   var minSize = D0 * MIN_ITEM_FRAC, maxSize = D0 * MAX_ITEM_FRAC;
+
+  /* decor props first, as anchored collectibles at their decor spots
+     (see DECOR_PROPS), so the scatter below keeps clear of them */
+  (DECOR_PROPS[lvl.biome] || []).forEach(function(p){
+    var pType = typeById(p[0]);
+    var pSize = Math.min(clamp(p[5], D0*1.1, D0*2.4),
+                         3.06*D0/typeShape(pType).long);
+    var pit = { type:pType, color:p[1], size:pSize,
+                effSize:pSize*0.34,
+                longSize:pSize*typeShape(pType).long,
+                x:p[2], y:p[3], z:p[4], rotY:p[6]||0, rotX:0, rotZ:0,
+                taken:false, wobble:0, vx:0, vz:0, vy:0, spin:0,
+                pushCd:0, phase:rng()*Math.PI*2, cell:0,
+                instMesh:null, instIndex:0, cast:true, anchored:true };
+    items.push(pit);
+    gridInsert(pit);
+  });
   var N = fieldCount();
 
   var uniqueTypes = [], sharedTypes = [];
@@ -3084,6 +4292,14 @@ function spawnItems(){
   for (var s=slots.length-1;s>0;s--){
     var k=Math.floor(rng()*(s+1)); var tmp=slots[s]; slots[s]=slots[k]; slots[k]=tmp;
   }
+  /* carve the pattern slots out of a low percentile band of the
+     ladder (see PATTERN_DEFS): big enough to read as a pattern,
+     small enough to roll up straight away */
+  var bySize = slots.slice().sort(function(p,q){ return p.size-q.size; });
+  var patternSlots = bySize.slice(Math.floor(N*0.06), Math.floor(N*0.31));
+  patternSlots.forEach(function(slot){ slot.pattern = true; });
+  var scatterSlots = slots.filter(function(slot){ return !slot.pattern; });
+  var patternPlaced = 0;
   var placedUnique = 0, placedMin = 1e9, placedMax = 0, rollableAtStart = 0;
 
   /* Placement: dart-throwing scored against the spatial hash (neighbours
@@ -3117,7 +4333,109 @@ function spawnItems(){
     }
     return score;
   }
-  slots.forEach(function(slot){
+  /* lay the patterns first, so the scatter keeps clear of them.
+     Every point is validated against furniture, solids, decor and
+     its neighbours; a point that cannot sit cleanly falls back to
+     the scatter, so a pattern never buries things in furniture. */
+  function patternPointOK(x,y,z,size){
+    if (Math.abs(x)>AX-0.35 || Math.abs(z)>AZ-0.35) return false;
+    if (y===0){
+      if (!startClearOK(x, z)) return false;
+      var allSurf = surfaces();
+      for (var i=0;i<allSurf.length;i++)
+        if (surfaceContains(allSurf[i],x,z,size*0.35)) return false;
+    } else {
+      var onTop = false, list = surfaces();
+      for (var j=0;j<list.length;j++){
+        var sf=list[j];
+        if (sf.kind==='ramp') continue;
+        if (surfaceContains(sf,x,z,0.02) &&
+            Math.abs(surfaceHeightAt(sf,x,z)-y)<0.07){ onTop=true; break; }
+      }
+      if (!onTop) return false;
+    }
+    for (var o=0;o<obstacles.length;o++){
+      var oo=obstacles[o];
+      if (oo.h <= y+0.12) continue;
+      var ox=x-oo.x, oz=z-oo.z, orad=oo.r+size*0.4;
+      if (ox*ox+oz*oz < orad*orad) return false;
+    }
+    for (var d=0;d<solids.length;d++){
+      var so=solids[d];
+      if (so.bot <= y+0.05 && so.top > y+0.05 &&
+          x > so.x1-size*0.4 && x < so.x2+size*0.4 &&
+          z > so.z1-size*0.4 && z < so.z2+size*0.4) return false;
+    }
+    return neighbourGap(x,y,z,size) > -0.035;
+  }
+  (function placePatterns(){
+    var defs = PATTERN_DEFS[lvl.biome] || [];
+    if (!defs.length || !patternSlots.length) return;
+    var totalDefN = defs.reduce(function(acc,d){ return acc+d.n; },0);
+    var counts = defs.map(function(d){
+      return Math.max(6, Math.round(d.n*patternSlots.length/totalDefN));
+    });
+    var diff = patternSlots.length -
+               counts.reduce(function(acc,c){ return acc+c; },0);
+    var guard = 0;
+    while (diff!==0 && guard++<500){
+      var idx = guard % counts.length;
+      if (diff>0){ counts[idx]++; diff--; }
+      else if (counts[idx]>6){ counts[idx]--; diff++; }
+    }
+    /* deal the band's slots round-robin so every pattern spans the
+       band, then sort each pattern's sizes rising along its path */
+    var dealt = defs.map(function(){ return []; });
+    var remaining = counts.slice(), si = 0;
+    while (si < patternSlots.length){
+      for (var di2=0; di2<defs.length && si<patternSlots.length; di2++){
+        if (remaining[di2] > 0){
+          dealt[di2].push(patternSlots[si++]);
+          remaining[di2]--;
+        }
+      }
+    }
+    defs.forEach(function(def,di){
+      var mySlots = dealt[di].slice().sort(function(p,q){ return p.size-q.size; });
+      var avg = mySlots.reduce(function(acc,sl){ return acc+sl.size; },0) /
+                Math.max(1,mySlots.length);
+      var spacing = avg*1.25*(def.k==='domino' ? 1.45 : 1.8) + 0.035;
+      var pts = patternPoints(def.k, mySlots.length, spacing, def.r);
+      var cosA=Math.cos(def.a), sinA=Math.sin(def.a);
+      mySlots.forEach(function(slot,i){
+        var pt = pts[i % pts.length];
+        var x = def.x + pt[0]*cosA - pt[1]*sinA;
+        var z = def.z + pt[0]*sinA + pt[1]*cosA;
+        var pSize = slot.size*1.25;   /* a touch bigger, so shapes read */
+        if (!patternPointOK(x,def.y,z,pSize)){
+          scatterSlots.push(slot);   /* no clean spot: scatter it */
+          return;
+        }
+        var type = typeById(def.t[i % def.t.length]);
+        var shape = typeShape(type);
+        var effSize = pSize*shape.bulk;
+        var longSize = pSize*shape.long;
+        if (type.biome===lvl.biome) placedUnique++;
+        if (pSize<placedMin) placedMin=pSize;
+        if (pSize>placedMax) placedMax=pSize;
+        if (effSize < D0*ROLL_UP_RATIO && longSize <= D0*LONG_RATIO)
+          rollableAtStart++;
+        if (def.y>0) placedOnFurniture++;
+        patternPlaced++;
+        var it = { type:type,
+                   color:type.colors[i % type.colors.length],
+                   size:pSize, effSize:effSize, longSize:longSize,
+                   x:x, y:def.y, z:z, rotY:def.a+(pt[2]||0)+Math.PI/2,
+                   rotX:0, rotZ:0, taken:false, wobble:0, vx:0, vz:0, vy:0,
+                   spin:0, pushCd:0, phase:rng()*Math.PI*2, cell:0,
+                   instMesh:null, instIndex:0, pattern:true,
+                   cast: pSize >= Math.max(0.07, D0*0.35) };
+        items.push(it);
+        gridInsert(it);
+      });
+    });
+  })();
+  scatterSlots.forEach(function(slot){
     var type = pickType(slot.size, slot.unique);
     var size = slot.size;
     var shape = typeShape(type);
@@ -3190,8 +4508,7 @@ function spawnItems(){
             }
           }
         }
-        var bx=x-ballPos.x, bz=z-ballPos.z;
-        if (bx*bx+bz*bz < 1.0){ valid=false; score=Math.min(score,-0.5); }
+        if (!startClearOK(x, z)){ valid=false; score=Math.min(score,-0.5); }
         if (!valid) score -= 10;
         if (score>bestScore){ bestScore=score; best={x:x,y:0,z:z}; }
         if (valid && score>0.32) break;
@@ -3210,7 +4527,9 @@ function spawnItems(){
                  minSize:placedMin, maxSize:placedMax,
                  rollableAtStart:rollableAtStart,
                  uniqueTypes:uniqueTypes.length, sharedTypes:sharedTypes.length,
-                 onFurniture:placedOnFurniture, surfaces:surfaces().length };
+                 onFurniture:placedOnFurniture, surfaces:surfaces().length,
+                 patterns:patternPlaced,
+                 patternShare:patternPlaced/N };
 
   /* one InstancedMesh per kind+colour; only the bigger things cast shadows
      (a marble's shadow is invisible, but hundreds of them cost a pass) */
@@ -3227,12 +4546,28 @@ function spawnItems(){
     mesh.receiveShadow = false;
     mesh.frustumCulled = false;   /* instances span the whole arena */
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    list.forEach(function(it,i){
-      it.instMesh = mesh; it.instIndex = i; writeInstance(it);
-    });
     stage1.add(mesh);
     instancedMeshes.push(mesh);
+    /* no glow in the field: lighting effects are a surprise
+       reserved for the Christmas tree */
+    list.forEach(function(it,i){
+      it.instMesh = mesh; it.glowMesh = null;
+      it.instIndex = i; writeInstance(it);
+    });
   });
+  fieldGarlands = items.filter(function(it){ return it.type.garland; });
+}
+/* garland coils in the current field: they turn slowly in place
+   so their bulbs/sparkles/flags catch the light (see frame) */
+var fieldGarlands = [];
+function updateGarlandSpin(dt){
+  if (reducedMotion || !stage1.visible) return;
+  for (var i=0;i<fieldGarlands.length;i++){
+    var it = fieldGarlands[i];
+    if (it.taken || it.gone || it.anchored) continue;
+    it.rotY += dt * 0.45;
+    writeInstance(it);
+  }
 }
 
 /* ---- tiny things fade away ----
@@ -3299,7 +4634,8 @@ function resetBall(){
   lastTapUp = -1e9;
   lastSpaceTap = -1e9;
   updateBoostHUD();
-  ballPos.set(-0.8, ballD/2, 0.2);
+  var sv = startView();
+  ballPos.set(sv.x, ballD/2, sv.z);
   ballVel.set(0,0,0);
   ballVy = 0; ballGroundY = 0; ballSupport = null; ballGrounded = true;
   ballSpin.quaternion.identity();
@@ -3322,7 +4658,6 @@ function loadLevel(idx){
   GOAL = level().goal;
   BALL_START_D = level().start;
   applyBiome();
-  document.getElementById('hudGoal').textContent = GOAL;
   resetRun();
   updateLevelUI();
 }
@@ -3420,6 +4755,7 @@ function collectItem(it){
   var invQ = ballSpin.quaternion.clone().invert();
   var localDir = worldDir.clone().applyQuaternion(invQ);
   var mesh = new THREE.Mesh(itemGeometry(it.type, it.color), vertexMat);
+  /* unlit on the ball too — it lights up on the tree */
   var s = it.size*0.92;
   mesh.scale.setScalar(s);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), localDir);
@@ -3471,12 +4807,14 @@ var decorGroup = new THREE.Group(); stage2.add(decorGroup);
 var decorItems = [];   /* {mesh, from, to, toScale, start, dur, spinAxis, done} */
 var decorClock = 0, decorTotal = 0, decorPlaced = 0;
 var TREE_H = 6.4;
+var treeStarMesh = null, treeStarLight = null;
 
 function treeRadiusAt(y){
   return Math.max(0.22, 2.15 * (1 - (y-0.35)/6.1));
 }
 
-(function buildTreeScene(){
+var treeSceneBuilt = false;
+function buildTreeScene(){
   var floor = new THREE.Mesh(new THREE.CircleGeometry(13, 40),
     new THREE.MeshStandardMaterial({ map:floorTex, roughness:0.85 }));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true;
@@ -3540,15 +4878,19 @@ function treeRadiusAt(y){
       glow.sph(0.085,lightCols[j%5],Math.cos(a2)*r2,y2,Math.sin(a2)*r2);
     }
   }
-  /* star on top */
-  glow.oct(0.42,0xffd23f,0,TREE_H+0.35,0,1,1.45,0.4);
-  glow.oct(0.42,0xffd23f,0,TREE_H+0.35,0,0.4,1.45,1);
-  glow.sph(0.13,0xfff3d6,0,TREE_H+0.35,0);
-  var glowM = meshFrom(glow, basicVertexMat, false, false);
+  var glowM = meshFrom(glow, glowMats.twinkle, false, false);
   stage2.add(glowM);
-  var starLight = new THREE.PointLight(0xffd98a, 30, 16, 1.8);
-  starLight.position.set(0, TREE_H+0.4, 0.6);
-  stage2.add(starLight);
+  /* the built-in star: it keeps the top warm until the player
+     picks a topper from their haul, then it gives up its spot */
+  var starB = new Builder();
+  starB.oct(0.42,0xffd23f,0,TREE_H+0.35,0,1,1.45,0.4);
+  starB.oct(0.42,0xffd23f,0,TREE_H+0.35,0,0.4,1.45,1);
+  starB.sph(0.13,0xfff3d6,0,TREE_H+0.35,0);
+  treeStarMesh = meshFrom(starB, glowMats.twinkle, false, false);
+  stage2.add(treeStarMesh);
+  treeStarLight = new THREE.PointLight(0xffd98a, 30, 16, 1.8);
+  treeStarLight.position.set(0, TREE_H+0.4, 0.6);
+  stage2.add(treeStarLight);
 
   /* santa sack the haul flies out of */
   var sack = new Builder();
@@ -3567,7 +4909,9 @@ function treeRadiusAt(y){
     pres.box(p[3]*0.24,p[3]*0.88,p[3]*1.02,0xf2c14e,p[0],p[1],p[2],0,i*0.5,0);
   });
   stage2.add(meshFrom(pres));
-})();
+  treeSceneBuilt = true;
+}
+function ensureTreeScene(){ if (!treeSceneBuilt) buildTreeScene(); }
 
 /* falling snow for stage 2 */
 var SNOW_N = 420;
@@ -3642,6 +4986,7 @@ function finishRolling(){
   });
   showToast(GOAL + '! 🎄', true, 2400);
   setTimeout(function(){
+    ensureTreeScene();
     stage1.visible = false;
     stage2.visible = true;
     scene.background = new THREE.Color(0x14291f);
@@ -3657,14 +5002,197 @@ function finishRolling(){
 var skipBtn = document.getElementById('skipBtn');
 var viewerBar = document.getElementById('viewerBar');
 
+/* ---- garland drapes ----
+   A collected garland was a short coil in the level; on the tree
+   it extends into a long drape: a helix of 1.5-3 turns spiralling
+   round the cones, with a gentle scalloped sag between turns,
+   like the tinsel slinger in a real tree photo. Garlands are
+   layered bottom-to-top (each in its own band, phases and radii
+   offset so they don't z-fight), and each kind drapes in its own
+   material: fluffy tinsel tube + fringe + sparkles, flat satin
+   ribbon band with gold edges and a bow, blinking string lights,
+   bead strand, paper-chain links, felt pennant bunting.
+   Returns {group, centreY, disposables} — geometry is built in
+   tree space (origin on the trunk axis), so the decorating
+   flight can unfurl it by scaling the group up from the sack. */
+function garlandDrape(c, idx, count){
+  var group = new THREE.Group();
+  var disposables = [];
+  var span = clamp(3.6/Math.max(count,1) + 0.85, 1.25, 3.0);
+  var centreY = count <= 1 ? 3.3
+    : lerp(1.75, 5.15, idx/(count-1));
+  var yBot = clamp(centreY - span/2, 0.95, 5.6);
+  var yTop = clamp(yBot + span, yBot + 0.8, 6.15);
+  var turns = (yTop - yBot) / 0.92;
+  var phase = idx * 2.39996 + 0.6;
+  var rOff = 0.10 + (idx % 3) * 0.055;
+  var sagAmt = (c.type.id==='bunting' || c.type.id==='lights') ? 0.13 : 0.06;
+  var N = 96, pts = [], i, u, a, y, r;
+  for (i=0;i<=N;i++){
+    u = i/N;
+    a = phase + u * turns * Math.PI*2;
+    y = lerp(yBot, yTop, u) -
+        sagAmt * (0.5 - 0.5*Math.cos(a*2)) * Math.sin(u*Math.PI);
+    r = treeRadiusAt(y) * 1.02 + rOff;
+    pts.push(new THREE.Vector3(Math.cos(a)*r, y, Math.sin(a)*r));
+  }
+  var curve = new THREE.CatmullRomCurve3(pts);
+  function tube(radius, color, segs){
+    var geo = new THREE.TubeGeometry(curve, segs||110, radius, 7, false);
+    var mat = new THREE.MeshStandardMaterial({
+      color:color, roughness:0.65, metalness:0.05, flatShading:true });
+    disposables.push(geo, mat);
+    var m = new THREE.Mesh(geo, mat);
+    group.add(m);
+    return m;
+  }
+  function merged(builder, mat){
+    var geo = builder.build();
+    disposables.push(geo);
+    var m = new THREE.Mesh(geo, mat || vertexMat);
+    if (mat && mat.transparent) m.renderOrder = 3;
+    group.add(m);
+    return m;
+  }
+  var b = new Builder(), gb = new Builder();
+  var cols = [c.color, 0xf2b134, 0x5dbb63, 0xf49ac1, 0x3e92cc, 0xfff3e0];
+  if (c.type.id === 'tinsel'){
+    tube(0.135, c.color);
+    for (i=0;i<=N;i+=3){
+      var pt = pts[i], ang = Math.atan2(pt.z, pt.x);
+      b.oct(0.11, i%12===0 ? 0xffffff : c.color,
+            pt.x + Math.cos(ang)*0.10, pt.y + ((i/3)%2 ? 0.07 : -0.06),
+            pt.z + Math.sin(ang)*0.10, 1.5, 0.75, 1.5);
+      if (i%6===0)
+        gb.oct(0.055, [0xffffff,0xbfe3f2,0xffd6ec,0xd6ffd9][(i/6)%4],
+               pt.x + Math.cos(ang)*0.17, pt.y + 0.05,
+               pt.z + Math.sin(ang)*0.17, 1, 1.5, 1);
+    }
+    merged(b); merged(gb, glowMats.twinkle);
+  } else if (c.type.id === 'ribbon'){
+    /* flat satin band following the helix */
+    var pos = [], idxArr = [];
+    for (i=0;i<=N;i++){
+      var rp = pts[i], ra = Math.atan2(rp.z, rp.x);
+      var ox = Math.cos(ra)*0.03, oz = Math.sin(ra)*0.03;
+      pos.push(rp.x+ox, rp.y+0.12, rp.z+oz, rp.x+ox, rp.y-0.12, rp.z+oz);
+      if (i<N){
+        var k = i*2;
+        idxArr.push(k, k+1, k+2, k+1, k+3, k+2);
+      }
+    }
+    var bandGeo = new THREE.BufferGeometry();
+    bandGeo.setAttribute('position',
+      new THREE.Float32BufferAttribute(pos, 3));
+    bandGeo.setIndex(idxArr);
+    bandGeo.computeVertexNormals();
+    var bandMat = new THREE.MeshStandardMaterial({
+      color:c.color, roughness:0.45, metalness:0.08,
+      side:THREE.DoubleSide, flatShading:true });
+    disposables.push(bandGeo, bandMat);
+    group.add(new THREE.Mesh(bandGeo, bandMat));
+    /* gold edge cords + a bow where the drape starts */
+    tube(0.022, 0xf2c14e, 90);
+    var p0 = pts[0], a0 = Math.atan2(p0.z, p0.x);
+    b.tor(0.16,0.06,c.color,p0.x,p0.y+0.10,p0.z,0,-a0,0.6);
+    b.tor(0.16,0.06,c.color,p0.x,p0.y+0.10,p0.z,0,-a0,-0.6);
+    b.sph(0.085,0xf2c14e,p0.x,p0.y+0.10,p0.z);
+    merged(b);
+    for (i=0;i<=N;i+=8){
+      var sp = pts[i], sa = Math.atan2(sp.z, sp.x);
+      gb.oct(0.045,0xfff3d6,sp.x+Math.cos(sa)*0.08,sp.y+0.12,
+             sp.z+Math.sin(sa)*0.08,1,1.5,1);
+    }
+    merged(gb, glowMats.twinkle);
+  } else if (c.type.id === 'lights'){
+    tube(0.028, 0x2b4632, 90);
+    for (i=2;i<=N;i+=4){
+      var lp = pts[i], la = Math.atan2(lp.z, lp.x);
+      var bx = lp.x + Math.cos(la)*0.07, bz = lp.z + Math.sin(la)*0.07;
+      b.cyl(0.04,0.045,0.08,0x2b4632,bx,lp.y-0.02,bz,0,0,0,6);
+      b.sph(0.09,BULB_COLS[(i/4)%BULB_COLS.length],bx,lp.y-0.13,bz,1,1.3,1);
+      gb.sph(0.12,BULB_COLS[(i/4)%BULB_COLS.length],bx,lp.y-0.13,bz,1,1.3,1);
+    }
+    merged(b); merged(gb, glowMats.blink);
+  } else if (c.type.id === 'beads'){
+    for (i=0;i<=N;i+=2){
+      var bp = pts[i];
+      b.sph(0.082, i%6===0 ? 0xfff3e0 : (i%6===2 ? c.color : 0xf2c14e),
+            bp.x, bp.y, bp.z);
+      if (i%10===0) gb.oct(0.05,0xfff3d6,bp.x,bp.y+0.09,bp.z,1,1.5,1);
+    }
+    merged(b); merged(gb, glowMats.twinkle);
+  } else if (c.type.id === 'paperchain'){
+    for (i=1;i<N;i+=3){
+      var pp = pts[i], pa = Math.atan2(pp.z, pp.x);
+      b.tor(0.115,0.036,cols[(i/3)%cols.length],pp.x,pp.y,pp.z,
+            (i%6<3 ? 0.7 : -0.2), -pa, 0.3);
+    }
+    merged(b);
+  } else {   /* bunting */
+    tube(0.024, 0xfff3e0, 90);
+    for (i=3;i<N;i+=5){
+      var fp = pts[i], fa = Math.atan2(fp.z, fp.x);
+      b.oct(0.15,cols[(i/5)%cols.length],
+            fp.x + Math.cos(fa)*0.05, fp.y - 0.17,
+            fp.z + Math.sin(fa)*0.05, 1, 1.5, 0.28, 0, -fa+Math.PI/2, 0);
+    }
+    merged(b);
+  }
+  return { group:group, centreY:(yBot+yTop)/2, disposables:disposables };
+}
+
 function buildDecor(){
+  ensureTreeScene();
+  litBoost = 0;
+  if (treeStarMesh) treeStarMesh.visible = true;
+  if (treeStarLight) treeStarLight.intensity = 30;
+  decorItems.forEach(function(d){
+    (d.disposables || []).forEach(function(x){ x.dispose(); });
+  });
   while (decorGroup.children.length) decorGroup.remove(decorGroup.children[0]);
   decorItems = [];
-  var sorted = collected.slice().sort(function(a,b){ return b.size-a.size; });
+  /* garlands drape first, like decorating a real tree, then the
+     ornaments and presents go on around them. At most 6 drapes,
+     so the tree never gets too busy: distinct kinds first, then
+     duplicates; any extra garlands go on as ordinary coil
+     ornaments with everything else. */
+  var allGarlands = collected.filter(function(c){ return c.type.garland; });
+  var garlands = [], spareGarlands = [], seenGarlandType = {};
+  allGarlands.forEach(function(c){
+    if (!seenGarlandType[c.type.id] && garlands.length < 6){
+      seenGarlandType[c.type.id] = true;
+      garlands.push(c);
+    } else spareGarlands.push(c);
+  });
+  spareGarlands = spareGarlands.filter(function(c){
+    if (garlands.length < 6){ garlands.push(c); return false; }
+    return true;
+  });
+  garlands.forEach(function(c, gi){
+    var drape = garlandDrape(c, gi, garlands.length);
+    var mesh = drape.group;
+    mesh.position.set(3.9, 1.9, 2.6);
+    mesh.scale.setScalar(0.001);
+    mesh.visible = false;
+    decorGroup.add(mesh);
+    decorItems.push({ mesh:mesh, garland:true, phase:gi*1.7,
+                      to:new THREE.Vector3(0,0,0), toScale:1,
+                      quat:new THREE.Quaternion(),
+                      from:new THREE.Vector3(3.9,1.9,2.6),
+                      burstAt:new THREE.Vector3(1.1, drape.centreY, 0.9),
+                      disposables:drape.disposables,
+                      start:0, dur:0.85, done:false,
+                      spinAxis:new THREE.Vector3(0,1,0) });
+  });
+  var sorted = collected.filter(function(c){ return !c.type.garland; })
+                        .concat(spareGarlands)
+                        .sort(function(a,b){ return b.size-a.size; });
   var baseCount = Math.min(14, Math.floor(sorted.length/6));
   var treeCount = sorted.length - baseCount;
   sorted.forEach(function(c, i){
     var mesh = new THREE.Mesh(itemGeometry(c.type, c.color), vertexMat);
+    addGlowChild(mesh, c.type, c.color);
     mesh.castShadow = false;
     var to, toScale, quat = new THREE.Quaternion();
     var rel = c.size / level().start;   /* size vs the starting ball */
@@ -3709,20 +5237,32 @@ function buildDecor(){
   decorTotal = tAcc + 0.7;
 }
 
+/* placed garlands keep moving on the tree: a gentle sway round
+   the trunk and a soft bob, each on its own phase (their lights
+   and sparkles blink via glowMats). Runs while decorating and
+   in the viewer; frozen under prefers-reduced-motion. */
+function updateDecorAnim(t){
+  if (reducedMotion) return;
+  decorItems.forEach(function(d){
+    if (!d.garland || !d.done) return;
+    var amp = 1 + 1.6*litBoost;
+    d.mesh.rotation.y = Math.sin(t*0.85 + d.phase) * 0.035 * amp;
+    d.mesh.position.y = Math.sin(t*1.25 + d.phase) * 0.03 * amp;
+  });
+}
+
 function startDecorating(){
+  document.getElementById('topperBar').classList.add('hidden');
   inventoryCard.classList.add('hidden');
   viewerBar.classList.add('hidden');
+  document.getElementById('topperBar').classList.add('hidden');
   buildDecor();
   decorClock = 0; decorPlaced = 0;
   state = 'decorating';
   skipBtn.classList.remove('hidden');
   hud.classList.remove('hidden');
-  hudCount.textContent = '0';
-  hudBall.textContent = '🎄';
-  hudMax.textContent = GOAL;
-  document.getElementById('hudNextWrap').style.display = 'none';
-  document.getElementById('hudRollsWrap').style.display = 'none';
-  progressBar.style.width = '0%';
+  hudRecent.textContent = '🎄 0 / ' + GOAL;
+  setProgress(0);
 }
 
 function updateDecorating(dt){
@@ -3738,7 +5278,8 @@ function updateDecorating(dt){
         d.mesh.position.copy(d.to);
         d.mesh.quaternion.copy(d.quat);
         d.mesh.scale.setScalar(d.toScale);
-        burst(d.to.x, d.to.y+0.25, d.to.z, 0xffd68c, 7, 0.9, 1.1);
+        var bp = d.burstAt || d.to;
+        burst(bp.x, bp.y+0.25, bp.z, 0xffd68c, 7, 0.9, 1.1);
         if (i%3===0) plinkSound(i/3|0);
       }
       placed++;
@@ -3756,21 +5297,29 @@ function updateDecorating(dt){
   });
   if (placed !== decorPlaced){
     decorPlaced = placed;
-    hudCount.textContent = placed;
-    progressBar.style.width = (placed/GOAL*100) + '%';
+    hudRecent.textContent = '🎄 ' + placed + ' / ' + GOAL;
+    setProgress(placed);
   }
-  if (decorClock >= decorTotal) finishDecorating();
+  if (decorClock >= decorTotal) completeDecorating();
 }
 
-function finishDecorating(){
+/* automated decorating is done (or skipped): everything is on
+   the tree, and now the player's big moment — picking the topper */
+function completeDecorating(){
   decorItems.forEach(function(d){
     d.done = true; d.mesh.visible = true;
     d.mesh.position.copy(d.to);
     d.mesh.quaternion.copy(d.quat);
     d.mesh.scale.setScalar(d.toScale);
   });
+  skipBtn.classList.add('hidden');
+  startTopperPick();
+}
+/* the finale, once the chosen topper has landed and lit the tree */
+function finishDecorating(){
   state = 'viewer';
   skipBtn.classList.add('hidden');
+  document.getElementById('topperBar').classList.add('hidden');
   hud.classList.add('hidden');
   viewerBar.classList.remove('hidden');
   fanfare();
@@ -3781,6 +5330,326 @@ function finishDecorating(){
   showToast('🎄 Merry Christmas!', true, 3200);
 }
 
+/* ================= tree topper pick =================
+   The key interaction of the decorating phase. The 10 coolest
+   things in the haul float in a ring around the tree and
+   everything else — tree, room, lights, snow, HUD — dims down
+   so the choices pop (topperDim + a warm spot on the front
+   item). No buttons: drag sideways to rotate the ring (a
+   sideways flick spins it with inertia), tap a side item to
+   bring it to the front, and flick up or double-tap to pick
+   the front one (arrow keys / Enter still work on desktop).
+   The chosen topper then flies in a cinematic spiral up to
+   the top of the tree, settles in place of the built-in star,
+   and the dim lifts as the tree's lights, garland sway and
+   snowfall come alive (litBoost). */
+var TOPPER_COOL = {
+  star:100, angelornament:98, rocket:96, nutcracker:94, jackinbox:92,
+  snowglobe:90, teddy:88, bauble:86, bell:84, wreath:82,
+  hollywreath:82, snowywreath:82, miniwreath:80, stripedornament:80,
+  snowflakeornament:80, heartornament:78, icicleornament:78, gift:76,
+  train:74, rockinghorse:72, robot:72, kite:70, drum:68, trumpet:68,
+  bunny:66, snowman:66, sapling:64, stocking:62, candycane:60,
+  gingerbread:58, gingerbreadgirl:58, lamp:56, lantern:56, candle:52,
+  pillar:52, clock:50, plant:48, ball:46, block:44, toycar:44,
+  top:42, yoyo:40, mitten:38, scarf:38, birdhouse:36, sled:34
+};
+function topperCandidates(){
+  var scored = collected.filter(function(c){ return !c.type.garland; })
+    .map(function(c){
+      return { c:c, score:(TOPPER_COOL[c.type.id] || 20) +
+               (c.size / level().start) * 4 + (c.type.glow ? 6 : 0) };
+    }).sort(function(a,b){ return b.score - a.score; });
+  var picked = [], seenType = {};
+  scored.forEach(function(e){
+    if (picked.length < 10 && !seenType[e.c.type.id]){
+      seenType[e.c.type.id] = true;
+      picked.push(e.c);
+    }
+  });
+  scored.forEach(function(e){
+    if (picked.length < 10 && picked.indexOf(e.c) < 0) picked.push(e.c);
+  });
+  return picked;
+}
+var topperGroup = null;      /* ring of candidates, in decorGroup */
+var topperItems = [];        /* {c, mesh, mat, disc, discMat, ...} */
+var topperIndex = 0, topperAngle = 0, topperFront = 0.55;
+var topperDragging = false;
+var topperLift = 0;          /* front item rises as you drag/flick up */
+var topperSpinVel = 0;       /* ring inertia after a sideways flick */
+var topperDimBaseBg = null;  /* stage-2 background before dimming */
+var lastTopperTap = { t:-1e9, x:0, y:0 };
+/* warm spot that follows the front candidate (and the chosen
+   topper in flight) while everything else is dimmed */
+var topperSpot = new THREE.PointLight(0xffe9c4, 0, 7, 2);
+scene.add(topperSpot);
+function nearestTopperIndex(){
+  var n = topperItems.length;
+  if (!n) return 0;
+  return ((Math.round((topperFront - topperAngle) / topperStep()) % n) + n) % n;
+}
+/* ease the whole scene down while picking and back up as the
+   topper lands (or whenever the pick is left some other way:
+   the target is 0 outside the pick/flight states, and the
+   background is only touched while stage 2 is on screen, so
+   leaving to the levels can never paint over the new scene) */
+function updateTopperDim(dt){
+  var target = state==='topper' ? 1 :
+               state==='topperCine' ? 1 - litBoost : 0;
+  if (reducedMotion) topperDim = target;
+  else topperDim += (target - topperDim) * (1 - Math.exp(-3.2*dt));
+  if (Math.abs(target - topperDim) < 0.002) topperDim = target;
+  document.body.classList.toggle('topperPick', state==='topper');
+  var d = topperDim;
+  hemi.intensity = lerp(0.95, 0.20, d);
+  sun.intensity = lerp(2.0, 0.32, d);
+  warmFill.intensity = lerp(60, 8, d);
+  if (treeStarLight)
+    treeStarLight.intensity = (30 + 75*litBoost) * (1 - 0.85*d);
+  topperSpot.intensity = 6 * d;
+  snow.material.opacity = 0.85 * (1 - 0.72*d);
+  if (topperDimBaseBg && stage2.visible){
+    scene.background.copy(topperDimBaseBg).multiplyScalar(1 - 0.62*d);
+    if (scene.fog) scene.fog.color.copy(scene.background);
+  }
+}
+var topperCine = { active:false, t:0, dur:3.4, mesh:null, landed:false,
+                   posCurve:null, lookCurve:null, flyCurve:null,
+                   fromScale:1, toScale:1.2, endAz:0.55 };
+var _topPos = new THREE.Vector3(), _topLook = new THREE.Vector3();
+function topperStep(){ return Math.PI*2 / Math.max(1, topperItems.length); }
+function startTopperPick(){
+  var cands = topperCandidates();
+  if (!cands.length){ finishDecorating(); return; }
+  state = 'topper';
+  topperFront = viewAz;
+  topperIndex = 0;
+  topperAngle = topperFront;
+  topperDragging = false;
+  topperLift = 0;
+  topperSpinVel = 0;
+  lastTopperTap.t = -1e9;
+  if (topperDim < 0.05 && scene.background)
+    topperDimBaseBg = scene.background.clone();
+  topperGroup = new THREE.Group();
+  decorGroup.add(topperGroup);
+  topperItems = cands.map(function(c){
+    /* each candidate gets its own material: emissive lift and
+       opacity keep the choices bright while the scene dims,
+       the front one most of all (see updateTopperPick) */
+    var mat = vertexMat.clone();
+    mat.transparent = true;
+    mat.emissive = new THREE.Color(0xffedd0);
+    mat.emissiveIntensity = 0;
+    var mesh = new THREE.Mesh(itemGeometry(c.type, c.color), mat);
+    var glowChild = addGlowChild(mesh, c.type, c.color);
+    if (glowChild) glowChild.visible = false;  /* lights up on landing */
+    var bb = new THREE.Box3().setFromObject(mesh);
+    var size = new THREE.Vector3(), centre = new THREE.Vector3();
+    bb.getSize(size); bb.getCenter(centre);
+    var maxDim = Math.max(size.x, size.y, size.z, 0.001);
+    var discMat = new THREE.MeshStandardMaterial({
+      color:0xd9a441, roughness:0.4, metalness:0.35, flatShading:true,
+      emissive:0xd9a441, emissiveIntensity:0 });
+    var disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.54, 0.09, 18), discMat);
+    topperGroup.add(mesh);
+    topperGroup.add(disc);
+    return { c:c, mesh:mesh, mat:mat, disc:disc, discMat:discMat,
+             glowChild:glowChild,
+             baseScale:1.12/maxDim, topScale:clamp(1.5/maxDim, 0.8, 1.9),
+             centreY:centre.y };
+  });
+  /* the top bar and toast step aside too — the centred name
+     and the ring are the whole show while picking (a lingering
+     toast used to sit right behind the name pill) */
+  hud.classList.add('hidden');
+  toast.className = '';
+  toastTimer = 0;
+  document.getElementById('topperBar').classList.remove('hidden');
+  updateTopperName();
+  tone(784,0.2,'triangle',0.16); tone(1047,0.3,'triangle',0.16,0.12);
+}
+function updateTopperName(){
+  var it = topperItems[topperIndex];
+  if (!it) return;
+  document.getElementById('topperName').textContent =
+    '⭐ ' + it.c.type.name + ' · ' + (topperIndex+1) + '/' + topperItems.length;
+}
+function selectTopper(i){
+  var n = topperItems.length;
+  if (!n) return;
+  topperIndex = ((i % n) + n) % n;
+  updateTopperName();
+  tone(660 + topperIndex*40, 0.12, 'triangle', 0.12);
+}
+function updateTopperPick(dt, t){
+  if (!topperItems.length) return;
+  if (!topperDragging && Math.abs(topperSpinVel) > 0.02){
+    /* a sideways flick set the ring spinning: it coasts, the
+       name tracks whichever item is passing the front, then
+       it settles and snaps to the nearest candidate */
+    topperAngle += topperSpinVel * dt;
+    topperSpinVel *= Math.exp(-2.6*dt);
+    var near = nearestTopperIndex();
+    if (near !== topperIndex){ topperIndex = near; updateTopperName(); }
+    if (Math.abs(topperSpinVel) <= 0.55){
+      topperSpinVel = 0;
+      selectTopper(nearestTopperIndex());
+    }
+  } else if (!topperDragging || (topperDrag && topperDrag.flicking)){
+    var target = topperFront - topperIndex * topperStep();
+    /* ease the short way round to the selected item (also while
+       flicking up, so the item lifting is the one at the front) */
+    var diff = angleDiff(target, topperAngle);
+    topperAngle += diff * (1 - Math.exp(-7*dt));
+  }
+  if (!topperDragging){
+    topperLift *= Math.exp(-7*dt);
+    if (topperLift < 0.01) topperLift = 0;
+  }
+  var R = 3.35, ringY = 3.55;
+  topperItems.forEach(function(it, i){
+    var a = topperAngle + i * topperStep();
+    var x = Math.sin(a)*R, z = Math.cos(a)*R;
+    var sel = i === topperIndex;
+    var lift = sel ? topperLift : 0;
+    var bob = reducedMotion ? 0 : Math.sin(t*1.8 + i*1.3) * 0.07;
+    var s = it.baseScale * (sel ? 1.45 : 0.86) * (1 + lift*0.14);
+    it.mesh.scale.setScalar(s);
+    it.mesh.position.set(x,
+      ringY - it.centreY*s + bob + (sel ? 0.16 : 0) + lift*0.6, z);
+    it.mesh.rotation.y = a + (sel && !reducedMotion ? Math.sin(t*1.4)*0.35 : 0);
+    /* brightness contrast against the dimmed scene: the front
+       choice is fully opaque and warmly lit, the rest sit back */
+    var wantOpacity = sel ? 1 : 0.72;
+    it.mat.opacity += (wantOpacity - it.mat.opacity) *
+                      (1 - Math.exp(-8*dt));
+    it.mat.emissiveIntensity =
+      topperDim * (sel ? 0.18 : 0.05) + lift * 0.18;
+    it.disc.position.set(x, ringY - 0.72 + bob*0.5, z);
+    it.disc.scale.setScalar(sel ? 1.25 + (reducedMotion ? 0 : Math.sin(t*4)*0.06) : 0.9);
+    it.discMat.emissiveIntensity = topperDim * (sel ? 0.25 : 0.04);
+    if (sel)
+      topperSpot.position.set(x + Math.sin(a)*1.35,
+                              ringY + 1.15 + lift*0.6,
+                              z + Math.cos(a)*1.35);
+  });
+  updateViewerCam(dt, t);
+}
+function confirmTopper(){
+  if (state !== 'topper' || !topperItems.length) return;
+  var chosen = topperItems[topperIndex];
+  document.getElementById('topperBar').classList.add('hidden');
+  hud.classList.add('hidden');
+  topperSpinVel = 0;
+  topperLift = 0;
+  /* the winner goes back to a plain opaque material for its
+     flight and its life on top of the tree */
+  chosen.mat.opacity = 1;
+  chosen.mat.emissiveIntensity = 0;
+  chosen.mat.transparent = false;
+  chosen.mat.needsUpdate = true;
+  state = 'topperCine';
+  /* the chosen one leaves the ring; the rest shrink away */
+  var startPos = chosen.mesh.position.clone();
+  topperGroup.remove(chosen.mesh);
+  decorGroup.add(chosen.mesh);
+  chosen.mesh.position.copy(startPos);
+  topperCine.mesh = chosen.mesh;
+  topperCine.glowChild = chosen.glowChild;
+  topperCine.fromScale = chosen.mesh.scale.x;
+  topperCine.toScale = chosen.topScale;
+  topperCine.t = 0;
+  topperCine.dur = reducedMotion ? 1.4 : 3.4;
+  topperCine.landed = false;
+  topperCine.active = true;
+  /* spiral flight from the ring up to the top of the tree */
+  var a0 = Math.atan2(startPos.x, startPos.z);
+  var flyPts = [startPos.clone()];
+  [[2.7,4.5,0.9],[1.8,5.5,1.7],[0.85,6.15,2.5]].forEach(function(p){
+    var a = a0 + p[2];
+    flyPts.push(new THREE.Vector3(Math.sin(a)*p[0], p[1], Math.cos(a)*p[0]));
+  });
+  flyPts.push(new THREE.Vector3(0, TREE_H - 0.05, 0));
+  topperCine.flyCurve = new THREE.CatmullRomCurve3(flyPts, false, 'centripetal');
+  /* camera: arc round and rise with it, then settle wide */
+  topperCine.endAz = topperFront + 0.6;
+  var camPts = [camera.position.clone()];
+  [[topperFront+1.1, 13, 6.2],[topperFront+1.7, 9.5, 7.8],
+   [topperCine.endAz, camera.aspect < 0.8 ? 16.5 : 13, 6.4]]
+  .forEach(function(p){
+    camPts.push(new THREE.Vector3(Math.sin(p[0])*p[1]*0.82, p[2],
+                                  Math.cos(p[0])*p[1]*0.82));
+  });
+  topperCine.posCurve = new THREE.CatmullRomCurve3(camPts, false, 'centripetal');
+  topperCine.lookCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 3.05, 0),
+    new THREE.Vector3(0, 4.4, 0),
+    new THREE.Vector3(0, TREE_H - 0.2, 0),
+    new THREE.Vector3(0, 3.05, 0)
+  ], false, 'centripetal');
+  showToast('⭐ ' + chosen.c.type.name + '!', true, 2200);
+  tone(659,0.3,'triangle',0.18); tone(880,0.4,'triangle',0.18,0.16);
+  tone(1319,0.55,'triangle',0.16,0.34);
+}
+function updateTopperCine(dt, t){
+  topperCine.t += dt;
+  var p = clamp(topperCine.t / topperCine.dur, 0, 1);
+  /* unchosen candidates shrink away in the first moments */
+  if (topperGroup){
+    var shrink = clamp(1 - p*3.2, 0, 1);
+    topperGroup.scale.setScalar(Math.max(0.001, shrink));
+    topperGroup.position.y = (1-shrink) * -0.6;
+    if (shrink <= 0){ decorGroup.remove(topperGroup); topperGroup = null; }
+  }
+  var u = easeInOut(p);
+  /* topper flight: most of the journey in the first 80%, then settle */
+  var fu = easeInOut(clamp(p/0.8, 0, 1));
+  topperCine.flyCurve.getPoint(fu, _topPos);
+  if (p > 0.8 && !reducedMotion)
+    _topPos.y += Math.sin((p-0.8)/0.2 * Math.PI) * 0.10 * (1-p);
+  topperCine.mesh.position.copy(_topPos);
+  topperSpot.position.set(
+    _topPos.x + Math.sin(topperFront)*1.4, _topPos.y + 1.1,
+    _topPos.z + Math.cos(topperFront)*1.4);
+  var s = lerp(topperCine.fromScale, topperCine.toScale, fu);
+  if (p > 0.8) s *= 1 + Math.sin((p-0.8)/0.2 * Math.PI) * 0.10;
+  topperCine.mesh.scale.setScalar(s);
+  topperCine.mesh.rotation.y =
+    topperFront + (1-fu) * 5.0 + fu * 0.6;
+  /* landing: star gives up its spot, tree lights come alive */
+  if (p >= 0.8 && !topperCine.landed){
+    topperCine.landed = true;
+    if (topperCine.glowChild) topperCine.glowChild.visible = true;
+    if (treeStarMesh) treeStarMesh.visible = false;
+    burst(0, TREE_H+0.35, 0, 0xffd68c, 30, 2.2, 2.4);
+    burst(0, TREE_H+0.2, 0, 0xffffff, 18, 1.6, 1.8);
+    fanfare();
+  }
+  if (topperCine.landed){
+    litBoost = clamp((p-0.8)/0.2, 0, 1);
+    if (treeStarLight) treeStarLight.intensity = 30 + 75*litBoost;
+  }
+  topperCine.posCurve.getPoint(u, _topPos);
+  topperCine.lookCurve.getPoint(u, _topLook);
+  camera.position.copy(_topPos);
+  camPos.copy(_topPos);
+  camera.lookAt(_topLook);
+  if (p >= 1){
+    topperCine.active = false;
+    litBoost = 1;
+    if (treeStarLight) treeStarLight.intensity = 105;
+    topperCine.mesh.position.set(0, TREE_H - 0.05, 0);
+    topperCine.mesh.scale.setScalar(topperCine.toScale);
+    viewAz = topperCine.endAz;
+    viewPhi = 1.16;
+    viewDist = camera.aspect < 0.8 ? 16.5 : 13;
+    lastInteract = perfNow();
+    finishDecorating();
+  }
+}
 /* ================= cameras ================= */
 var viewAz = 0.55, viewPhi = 1.18, viewDist = 13, lastInteract = -10;
 function resetViewerCam(){
@@ -3814,7 +5683,7 @@ var camPos = new THREE.Vector3(0, 9, 15);
    furniture instead of clipping through it. */
 var camYaw = Math.PI;                 /* facing north, camera to the south */
 var camYawVel = 0;                    /* camera turn rate, rad/s */
-var camAnchor = new THREE.Vector3(-0.8, 0.2, 0.2);
+var camAnchor = new THREE.Vector3(0.4, 0.2, 3.0);
 var camDistSmooth = 2, camLift = 0;
 function angleDiff(a,b){
   var d = a - b;
@@ -3836,7 +5705,7 @@ function chaseCamDist(){
          clamp(0.78/camera.aspect, 1, 1.22);
 }
 function snapChaseCam(){
-  camYaw = Math.PI;
+  camYaw = startView().yaw;
   camYawVel = 0;
   camAnchor.copy(ballPos);
   camLift = 0;
@@ -3934,6 +5803,95 @@ function updateRollCam(dt){
     ballPos.y + 0.08,
     ballPos.z + fwdZ*dist*(0.10 + 0.14*lead) + ballVel.z*0.16);
 }
+/* ---- opening fly-through ----
+   A very quick establishing sweep at every level start: the
+   camera starts high in a corner looking diagonally across the
+   arena, arcs over the south side, then descends behind the ball
+   and settles exactly into the chase-cam rest pose, so play
+   begins seamlessly from the composed starting view (see
+   START_VIEWS). About 2.3 s, eased at both ends; the ball waits
+   at spawn and input is held until it settles. A tap/click or a
+   movement key skips straight to the starting view, and
+   prefers-reduced-motion skips the sweep entirely. */
+var intro = { active:false, t:0, dur:2.3, posCurve:null, lookCurve:null,
+              endPos:new THREE.Vector3(), endLook:new THREE.Vector3(),
+              endDist:0, endLift:0 };
+var _introPos = new THREE.Vector3(), _introLook = new THREE.Vector3();
+/* the chase camera's pose behind a stationary ball at spawn —
+   the same maths updateRollCam runs at rest, so the fly-through
+   can land on it exactly */
+function chaseRestPose(){
+  var dist = chaseCamDist();
+  var fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
+  var pos = new THREE.Vector3(ballPos.x - fwdX*dist,
+                              ballPos.y + dist*0.46,
+                              ballPos.z - fwdZ*dist);
+  var cx = clamp(pos.x, -AX+0.35, AX-0.35);
+  var cz = clamp(pos.z, -AZ+0.35, AZ-0.35);
+  pos.y += Math.hypot(pos.x-cx, pos.z-cz) * 0.85;
+  pos.x = cx; pos.z = cz;
+  var lift = camClearanceLift(pos);
+  pos.y = Math.max(pos.y + lift, ballPos.y + dist*0.40);
+  var look = new THREE.Vector3(ballPos.x + fwdX*dist*0.10,
+                               ballPos.y + 0.08,
+                               ballPos.z + fwdZ*dist*0.10);
+  return { pos:pos, look:look, dist:dist, lift:lift };
+}
+function startIntro(){
+  intro.active = false;
+  if (reducedMotion) return;
+  var sv = startView();
+  var fwdX = Math.sin(sv.yaw), fwdZ = Math.cos(sv.yaw);
+  var rest = chaseRestPose();
+  intro.endPos.copy(rest.pos);
+  intro.endLook.copy(rest.look);
+  intro.endDist = rest.dist;
+  intro.endLift = rest.lift;
+  intro.posCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(sv.fly[0], sv.fly[1], sv.fly[2]),
+    new THREE.Vector3(sv.x*0.35, 10.5, 11.5),
+    new THREE.Vector3(ballPos.x - fwdX*7.5, 5.4,
+                      ballPos.z - fwdZ*7.5),
+    rest.pos.clone()
+  ], false, 'centripetal');
+  intro.lookCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(sv.flyLook[0], sv.flyLook[1], sv.flyLook[2]),
+    new THREE.Vector3(0, 0.4, -2.2),
+    new THREE.Vector3(ballPos.x + fwdX*2.2, 0.35,
+                      ballPos.z + fwdZ*2.2),
+    rest.look.clone()
+  ], false, 'centripetal');
+  intro.t = 0;
+  intro.active = true;
+  ring.visible = false;   /* the target ring returns with play */
+  updateIntroCam(0);
+}
+function finishIntro(){
+  if (!intro.active) return;
+  intro.active = false;
+  camYaw = startView().yaw;
+  camYawVel = 0;
+  camAnchor.copy(ballPos);
+  camDistSmooth = intro.endDist;
+  camLift = intro.endLift;
+  camera.position.copy(intro.endPos);
+  camPos.copy(intro.endPos);
+  camera.lookAt(intro.endLook);
+  ring.visible = true;
+  rollStartTime = performance.now();   /* the sweep isn't play time */
+}
+function updateIntroCam(dt){
+  if (!intro.active) return;
+  intro.t += dt;
+  var p = clamp(intro.t / intro.dur, 0, 1);
+  if (p >= 1){ finishIntro(); return; }
+  var u = easeInOut(p);
+  intro.posCurve.getPoint(u, _introPos);
+  intro.lookCurve.getPoint(u, _introLook);
+  camera.position.copy(_introPos);
+  camPos.copy(_introPos);
+  camera.lookAt(_introLook);
+}
 function updateTitleCam(t){
   var a = reducedMotion ? 0.15 : 0.15 + Math.sin(t*0.14)*0.5;
   var r = camera.aspect < 0.8 ? 17.5 : 14.5;
@@ -4029,7 +5987,7 @@ function occRayBlocked(tx, ty, tz){
 }
 function updateOccluderFade(dt){
   var want = 0;
-  if (state==='roll' && !infoOpen){
+  if (state==='roll' && !infoOpen && !intro.active){
     _occFwd.subVectors(ballPos, camera.position).normalize();
     _occRight.crossVectors(_occFwd, camera.up).normalize();
     _occUp.crossVectors(_occRight, _occFwd);
@@ -4088,6 +6046,13 @@ var pinchDist = 0;
    clamped there too. A minimum strip is always left at the
    bottom so a low-sitting ball can't squeeze the controls away. */
 var _ballProj = new THREE.Vector3();
+/* probe whose height is the CSS --bottom-inset (safe area, or the
+   artifact host's bottom menu bar) so JS can keep the roll strip
+   clear of it too */
+var bottomInsetProbe = document.createElement('div');
+bottomInsetProbe.style.cssText = 'position:fixed;left:0;bottom:0;width:0;' +
+  'height:var(--bottom-inset,0px);visibility:hidden;pointer-events:none;';
+document.body.appendChild(bottomInsetProbe);
 function ballControlTopY(){
   camera.updateMatrixWorld();
   _ballProj.copy(ballPos).project(camera);
@@ -4097,7 +6062,11 @@ function ballControlTopY(){
   var sinA = Math.min(1, (ballD/2) / Math.max(dist, 0.001));
   var radiusPx = Math.tan(Math.asin(sinA)) /
                  Math.tan(camera.fov * Math.PI / 360) * h / 2;
-  return Math.min(centreY + radiusPx + 8, h - 104);
+  /* the minimum 104px strip sits above the bottom inset — in
+     artifact mode that is above the host's bottom menu, which
+     would otherwise swallow nearly the whole strip */
+  var usableBottom = h - bottomInsetProbe.getBoundingClientRect().height;
+  return Math.min(centreY + radiusPx + 8, usableBottom - 104);
 }
 
 function inputVector(){
@@ -4116,8 +6085,25 @@ var el = renderer.domElement;
    boosts on press-down, so holding/dragging from it steers boosted. */
 var lastTapUp = -1e9, lastTapX = 0, lastTapY = 0;
 var tapDown = {};   /* pointerId -> {t,x,y} */
+var topperDrag = null;
 el.addEventListener('pointerdown', function(e){
   initAudio();
+  if (state==='topperCine' && topperCine.t > 0.7){
+    topperCine.t = topperCine.dur;
+    updateTopperCine(0, 0);
+    return;
+  }
+  if (state==='topper'){
+    var nowTop = performance.now();
+    topperDrag = { x:e.clientX, y:e.clientY, angle:topperAngle,
+                   moved:0, t:nowTop, flicking:false,
+                   samples:[{ x:e.clientX, y:e.clientY, t:nowTop }] };
+    topperDragging = true;
+    topperSpinVel = 0;   /* grabbing the ring stops its spin */
+  }
+  /* a tap during the opening fly-through skips to the start view
+     (and is swallowed, so it can't steer or count toward boost) */
+  if (state==='roll' && intro.active){ finishIntro(); return; }
   el.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
   lastInteract = perfNow();
@@ -4175,6 +6161,48 @@ el.addEventListener('pointermove', function(e){
     if (len<6) joyVec = { x:0, y:0 };
     joyNub.style.left = (joyOrigin.x+vx)+'px';
     joyNub.style.top = (joyOrigin.y+vy)+'px';
+  } else if (state==='topper'){
+    if (pointers.size===2){
+      if (topperDrag) topperDrag.pinched = true;
+      var pts2 = Array.from(pointers.values());
+      var d2 = Math.hypot(pts2[0].x-pts2[1].x, pts2[0].y-pts2[1].y);
+      if (pinchDist>0) viewDist = clamp(viewDist * pinchDist/d2, 6, 23);
+      pinchDist = d2;
+    } else if (pointers.size===1 && topperDrag){
+      var nowMove = performance.now();
+      topperDrag.samples.push({ x:e.clientX, y:e.clientY, t:nowMove });
+      while (topperDrag.samples.length > 2 &&
+             nowMove - topperDrag.samples[0].t > 140)
+        topperDrag.samples.shift();
+      var dxT = e.clientX - topperDrag.x, dyT = e.clientY - topperDrag.y;
+      topperDrag.moved = Math.max(topperDrag.moved, Math.hypot(dxT, dyT));
+      if (topperDrag.flicking && dyT > -12){
+        /* dragged back down: the flick is cancelled and sideways
+           browsing resumes from here */
+        topperDrag.flicking = false;
+        topperDrag.angle = topperAngle;
+        topperDrag.x = e.clientX;
+        topperDrag.y = e.clientY;
+        topperLift = 0;
+      } else if (!topperDrag.flicking &&
+                 dyT < -26 && -dyT > Math.abs(dxT) * 1.35){
+        topperDrag.flicking = true;
+      }
+      if (topperDrag.flicking){
+        /* the front choice rises with the finger, ready to fly */
+        topperLift = clamp(-dyT / 130, 0, 1);
+      } else {
+        /* drag sideways to rotate the ring of candidates; the
+           centred name tracks whichever item is at the front */
+        topperAngle = topperDrag.angle + dxT * 0.008;
+        topperLift = clamp(-dyT / 220, 0, 0.35);
+        var nearDrag = nearestTopperIndex();
+        if (nearDrag !== topperIndex){
+          topperIndex = nearDrag;
+          updateTopperName();
+        }
+      }
+    }
   } else if (state==='viewer' || state==='decorating' || state==='haul'){
     if (pointers.size===2){
       var pts = Array.from(pointers.values());
@@ -4189,6 +6217,67 @@ el.addEventListener('pointermove', function(e){
 });
 function endPointer(e){
   pointers.delete(e.pointerId);
+  if (state==='topper' && topperDrag && pointers.size===0){
+    var drag = topperDrag;
+    topperDrag = null;
+    topperDragging = false;
+    var nowUp = performance.now(), durUp = nowUp - drag.t;
+    var dxUp = e.clientX - drag.x, dyUp = e.clientY - drag.y;
+    /* release velocity from the last ~140 ms of movement up to
+       the release point; a finger held still before letting go
+       dilutes its own velocity, so a hold has no flick in it */
+    var vxUp = 0, vyUp = 0;
+    var sFirst = drag.samples[0];
+    if (sFirst && nowUp > sFirst.t){
+      vxUp = (e.clientX - sFirst.x) / (nowUp - sFirst.t);
+      vyUp = (e.clientY - sFirst.y) / (nowUp - sFirst.t);
+    }
+    var cancelled = e.type === 'pointercancel' || drag.pinched;
+    if (!cancelled && -dyUp > Math.abs(dxUp) * 1.15 &&
+        ((dyUp < -46 && vyUp < -0.38 && durUp < 650) ||
+         dyUp < -110)){
+      /* flick up: the front choice flies to the top */
+      topperLift = 0;
+      confirmTopper();
+    } else if (drag.moved < 12 && durUp < 450){
+      if (!cancelled && nowUp - lastTopperTap.t < 400 &&
+          Math.hypot(e.clientX - lastTopperTap.x,
+                     e.clientY - lastTopperTap.y) < 120){
+        /* double-tap (or double-click) picks the front choice */
+        lastTopperTap.t = -1e9;
+        confirmTopper();
+      } else {
+        lastTopperTap = { t:nowUp, x:e.clientX, y:e.clientY };
+        /* single tap on a side item brings it to the front;
+           tapping the front one makes it hop — double-tap me */
+        var rc = new THREE.Raycaster();
+        rc.setFromCamera(new THREE.Vector2(
+          (e.clientX/window.innerWidth)*2 - 1,
+          -(e.clientY/window.innerHeight)*2 + 1), camera);
+        var hits = rc.intersectObjects(
+          topperItems.map(function(it){ return it.mesh; }), true);
+        var found = -1;
+        if (hits.length){
+          var obj = hits[0].object;
+          topperItems.forEach(function(it, i){
+            var o = obj;
+            while (o){ if (o === it.mesh) found = i; o = o.parent; }
+          });
+        }
+        if (found >= 0 && found !== topperIndex) selectTopper(found);
+        else topperLift = 0.4;
+      }
+    } else if (!cancelled && Math.abs(vxUp) > 0.35 &&
+               Math.abs(vxUp) > Math.abs(vyUp) * 1.2){
+      /* sideways flick: the ring keeps spinning, then snaps */
+      topperLift = 0;
+      topperSpinVel = clamp(vxUp * 8, -7, 7);
+    } else {
+      /* snap the ring to the nearest candidate */
+      topperLift = 0;
+      selectTopper(nearestTopperIndex());
+    }
+  }
   var td = tapDown[e.pointerId];
   if (td){
     delete tapDown[e.pointerId];
@@ -4229,6 +6318,18 @@ window.addEventListener('keydown', function(e){
   var k = e.key.toLowerCase();
   keys[k] = true;
   if (['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0) e.preventDefault();
+  if (state==='topper'){
+    if (k==='arrowleft' || k==='a') selectTopper(topperIndex - 1);
+    else if (k==='arrowright' || k==='d') selectTopper(topperIndex + 1);
+    else if (k==='enter' || k===' ') confirmTopper();
+    return;
+  }
+  if (state==='roll' && intro.active &&
+      ['arrowup','arrowdown','arrowleft','arrowright',
+       'w','a','s','d',' ','enter'].indexOf(k)>=0){
+    finishIntro();   /* movement keys skip the sweep; held keys then roll */
+    return;
+  }
   if ((k===' '||k==='enter') && state==='title') startRolling();
   else if (k===' ' && state==='roll' && !e.repeat){
     var nowMs = performance.now();
@@ -4256,7 +6357,7 @@ function boostTopSpeed(){ return 1.9 + ballD*1.9; }        /* the old speed */
 function baseTopSpeed(){ return boostTopSpeed() * 0.5; }    /* half of it */
 function topSpeed(){ return boostTimeLeft > 0 ? boostTopSpeed() : baseTopSpeed(); }
 function startBoost(){
-  if (state !== 'roll') return;
+  if (state !== 'roll' || intro.active) return;
   boostTimeLeft = BOOST_SECONDS;
   boostDecay = false;
   updateBoostHUD();
@@ -5209,56 +7310,66 @@ function updateRoll(dt, t){
       R = ballD/2;   /* grew: refresh (eligibility reads ballD live) */
       continue;
     }
-    /* too big to roll up. Smaller than the ball: shove it aside, so a
-       dense field never walls the ball in. Bigger than the ball (or
-       pinned against a wall): solid, bonk off it. */
+    /* too big to roll up — yet. Things have weight: how much a thing
+       yields when pushed depends on its volume against the ball's.
+       Anchored decor props (candles, plates, bench toys...) never
+       move at all; bulky things barely budge; only light, long-thin
+       things slide aside readily. Everything stays put until the
+       ball is big enough to roll it up. */
     var nx, nz;
     if (d > 0.0001){ nx=dx/d; nz=dz/d; }
     else { nx=Math.cos(it.phase); nz=Math.sin(it.phase); }
-    var shove = longSizeOf(it) < ballD*1.1;
-    var tx=0, tz=0;
+    var eff = effSizeOf(it);
+    var moveFrac = it.anchored ? 0
+      : clamp(1/(1 + Math.pow(eff*4/ballD, 3)), 0, 0.45);
+    if (longSizeOf(it) > ballD*1.35) moveFrac = 0;   /* huge: stays put */
+    var overlap = touch - d;
+    var shove = moveFrac >= 0.07;
     if (shove){
-      tx = clamp(ballPos.x + nx*touch, -AX+0.45, AX-0.45);
-      tz = clamp(ballPos.z + nz*touch, -AZ+0.45, AZ-0.45);
-      var tdx=tx-ballPos.x, tdz=tz-ballPos.z, pinD=touch*0.92;
-      if (tdx*tdx+tdz*tdz < pinD*pinD) shove = false;
-      /* pinned against furniture: deflect sideways, else bonk —
-         never shove a thing through a ramp or table leg */
-      if (shove && itemBlockedAt(tx,tz,it.y,it.size)){
-        var side = (it.phase > Math.PI) ? 1 : -1, deflected = false;
-        for (var sd=0; sd<2 && !deflected; sd++){
-          var px = clamp(ballPos.x + (nx - nz*side*0.85)*touch, -AX+0.45, AX-0.45);
-          var pz = clamp(ballPos.z + (nz + nx*side*0.85)*touch, -AZ+0.45, AZ-0.45);
-          if (!itemBlockedAt(px,pz,it.y,it.size)){ tx = px; tz = pz; deflected = true; }
-          side = -side;
-        }
-        if (!deflected) shove = false;
-      }
+      /* pinned against furniture or a wall: it cannot yield, so the
+         ball stops against it instead of shoving it through */
+      var px2 = clamp(it.x + nx*overlap*moveFrac*1.6, -AX+0.45, AX-0.45);
+      var pz2 = clamp(it.z + nz*overlap*moveFrac*1.6, -AZ+0.45, AZ-0.45);
+      if (itemBlockedAt(px2,pz2,it.y,it.size) ||
+          Math.hypot(px2-it.x, pz2-it.z) < overlap*moveFrac*0.5)
+        shove = false;
     }
     if (shove){
-      it.x = tx; it.z = tz;
+      /* the thing creeps aside a fraction of the overlap and the
+         ball takes the rest — pushing something heavy is slow work */
+      it.x += nx*overlap*moveFrac*1.6;
+      it.z += nz*overlap*moveFrac*1.6;
       gridRelocate(it);
+      ballPos.x -= nx*overlap*(1-moveFrac)*0.85;
+      ballPos.z -= nz*overlap*(1-moveFrac)*0.85;
+      ballGroup.position.copy(ballPos);
+      itemsMovedBall = true;
       if (it.pushCd <= 0){
-        var sp = Math.min(2.6, 0.9 + Math.hypot(ballVel.x,ballVel.z)*1.05);
-        it.vx = nx*sp + ballVel.x*0.25;
-        it.vz = nz*sp + ballVel.z*0.25;
-        it.spin = rand(-2.4, 2.4);
+        var sp = Math.min(1.1, Math.hypot(ballVel.x,ballVel.z)) * moveFrac;
+        it.vx = nx*sp; it.vz = nz*sp;
+        it.spin = rand(-1, 1) * moveFrac;
         it.pushCd = 0.28;
-        ballVel.x *= 0.94; ballVel.z *= 0.94;
+      }
+      var vn1 = ballVel.x*nx + ballVel.z*nz;
+      if (vn1 > 0){
+        ballVel.x -= vn1*nx*(1-moveFrac)*0.9;
+        ballVel.z -= vn1*nz*(1-moveFrac)*0.9;
       }
       it.wobble = Math.max(it.wobble, 0.7);
       activeItems.add(it);
       writeInstance(it);
     } else {
+      /* solid for now: the ball stops against it (no bounce) and it
+         only wobbles in place */
       itemsMovedBall = true;
       ballPos.x = it.x - nx*touch;
       ballPos.z = it.z - nz*touch;
       ballGroup.position.copy(ballPos);
       var vn2 = ballVel.x*nx + ballVel.z*nz;
-      if (vn2>0){ ballVel.x -= 1.5*vn2*nx; ballVel.z -= 1.5*vn2*nz; }
+      if (vn2>0){ ballVel.x -= vn2*nx; ballVel.z -= vn2*nz; }
       it.wobble = 1;
       activeItems.add(it);
-      if (t - lastThud > 0.9){
+      if (t - lastThud > 2.0 && requiredBallD(it) < ballD*3){
         lastThud = t;
         thudSound();
         showToast('Too big — need ⌀' +
@@ -5295,15 +7406,12 @@ function updateRoll(dt, t){
   updateBarrierCharge(dt, input, fwdX, fwdZ);
   if (clamber) return;
 
-  /* marker + HUD compass to the nearest rollable thing; the full-field
-     scan runs ~8x a second, the arrow/ring still track every frame */
+  /* marker ring on the nearest rollable thing; the full-field
+     scan runs ~8x a second, the ring still tracks every frame */
   nearTimer -= dt;
   if (nearTimer<=0 || !nearCache || (nearCache.item.taken || nearCache.item.gone)){
     nearCache = nearestCollectible();
     nearTimer = 0.12;
-    hudNext.textContent = nearCache
-      ? nearCache.item.type.name.toLowerCase() + ' ' + nearCache.dist.toFixed(1) + 'm'
-      : 'grow!';
   }
   if (nearCache){
     var ni = nearCache.item;
@@ -5314,11 +7422,6 @@ function updateRoll(dt, t){
     var rs = Math.max(0.17, ni.size*2.6) * (1 + Math.sin(t*5)*0.10);
     ring.scale.setScalar(rs);
     ring.material.opacity = 0.65 + Math.sin(t*5)*0.3;
-    /* compass is screen-relative now that the camera chases the ball */
-    var cdx = ni.x-ballPos.x, cdz = ni.z-ballPos.z;
-    var cFwd = cdx*fwdX + cdz*fwdZ, cRight = -cdx*fwdZ + cdz*fwdX;
-    hudArrow.style.transform =
-      'rotate(' + (Math.atan2(-cFwd, cRight)*180/Math.PI) + 'deg)';
   } else {
     ring.visible = false;
   }
@@ -5328,11 +7431,23 @@ function updateRoll(dt, t){
 function updateActiveItems(dt, t){
   activeItems.forEach(function(it){
     if (it.taken){ activeItems.delete(it); return; }
+    if (it.anchored){
+      /* decor props stay exactly where they stand until rolled up */
+      it.vx = it.vz = it.vy = it.spin = 0;
+      if (it.wobble>0){
+        it.wobble = Math.max(0, it.wobble - dt*1.8);
+        it.rotZ = Math.sin(t*34 + it.phase)*0.10*it.wobble;
+        it.rotX = Math.cos(t*29 + it.phase)*0.06*it.wobble;
+      } else { it.rotX = 0; it.rotZ = 0; }
+      writeInstance(it);
+      if (it.wobble<=0) activeItems.delete(it);
+      return;
+    }
     if (it.pushCd>0) it.pushCd -= dt;
     var moving = false;
     if (it.vx || it.vz){
       it.x += it.vx*dt; it.z += it.vz*dt; it.rotY += it.spin*dt;
-      var f = Math.exp(-3.0*dt);
+      var f = Math.exp(-5.5*dt);   /* weighty: slides die out fast */
       it.vx*=f; it.vz*=f; it.spin*=f;
       if (it.vx*it.vx + it.vz*it.vz < 0.0016){ it.vx=it.vz=it.spin=0; }
       else moving = true;
@@ -5425,11 +7540,6 @@ var rollBtn = document.getElementById('rollBtn');
 var menuBtn = document.getElementById('menuBtn');
 var menuPanel = document.getElementById('menuPanel');
 var infoOpen = false;
-
-function restoreRollHUD(){
-  document.getElementById('hudNextWrap').style.display = '';
-  document.getElementById('hudRollsWrap').style.display = '';
-}
 
 /* ---- Info panel: Help + Pokedex model viewer ----
    One panel instead of separate Help / viewer controls: short help
@@ -5553,11 +7663,15 @@ function showModel(){
   var t = ITEM_TYPES[modelIdx];
   var seen = !!dexSeen[t.id];
   var tShape = typeShape(t);
-  modelNameEl.textContent = t.name + ' · vol' +
-    fmtSize(t.size*tShape.bulk).replace(' ','') + ' · long' +
-    fmtSize(t.size*tShape.long).replace(' ','') + ' · ' +
-    (seen ? '✓×' + dexCount[t.id] : '—') +
-    ' · ' + (modelIdx+1) + '/' + ITEM_TYPES.length;
+  modelNameEl.textContent = t.garland
+    ? t.name + ' · coil → tree drape 🎄 · ' +
+      (seen ? '✓×' + dexCount[t.id] : '—') +
+      ' · ' + (modelIdx+1) + '/' + ITEM_TYPES.length
+    : t.name + ' · vol' +
+      fmtSize(t.size*tShape.bulk).replace(' ','') + ' · long' +
+      fmtSize(t.size*tShape.long).replace(' ','') + ' · ' +
+      (seen ? '✓×' + dexCount[t.id] : '—') +
+      ' · ' + (modelIdx+1) + '/' + ITEM_TYPES.length;
   if (!initModelViewer()) return;
   if (modelMesh){ modelScene.remove(modelMesh); modelMesh = null; }
   var color = t.colors[modelColorIdx % t.colors.length];
@@ -5678,11 +7792,13 @@ function selectLevel(idx){
   /* switching levels abandons any run in progress and previews the arena */
   runSeed++;
   closeInfo();
+  intro.active = false;
   state = 'title';
   stage2.visible = false;
   stage1.visible = true;
   inventoryCard.classList.add('hidden');
   viewerBar.classList.add('hidden');
+  document.getElementById('topperBar').classList.add('hidden');
   skipBtn.classList.add('hidden');
   hud.classList.add('hidden');
   loadLevel(idx);
@@ -5695,14 +7811,15 @@ function beginRoll(){
   stage1.visible = true;
   inventoryCard.classList.add('hidden');
   viewerBar.classList.add('hidden');
+  document.getElementById('topperBar').classList.add('hidden');
   skipBtn.classList.add('hidden');
   hud.classList.remove('hidden');
-  restoreRollHUD();
   updateHUD(false);
   state = 'roll';
   rollStartTime = performance.now();
   snapChaseCam();
-  updateRollCam(1/60);
+  startIntro();   /* quick fly-through, settling into the start view */
+  if (!intro.active) updateRollCam(1/60);
   showToast(levelName(level()) + ' · 🎯' + GOAL, true, 2400);
   tone(659,0.25,'triangle',0.2); tone(880,0.35,'triangle',0.2,0.12);
 }
@@ -5718,12 +7835,14 @@ function restartToRoll(){
   beginRoll();
 }
 function goToLevels(){
+  intro.active = false;
   state = 'title';
   closeInfo();
   stage2.visible = false;
   stage1.visible = true;
   inventoryCard.classList.add('hidden');
   viewerBar.classList.add('hidden');
+  document.getElementById('topperBar').classList.add('hidden');
   skipBtn.classList.add('hidden');
   hud.classList.add('hidden');
   runSeed++;
@@ -5743,7 +7862,7 @@ decorateBtn.addEventListener('click', function(){
   if (state==='viewer'){ inventoryCard.classList.add('hidden'); }
   else startDecorating();
 });
-skipBtn.addEventListener('click', finishDecorating);
+skipBtn.addEventListener('click', completeDecorating);
 
 menuBtn.addEventListener('click', function(){
   initAudio();
@@ -5811,7 +7930,10 @@ function frame(){
       ballGroup.position.copy(ballPos);
       ballSpin.rotation.y = reducedMotion ? 0 : Math.sin(t*0.6)*0.4;
     } else if (state==='roll' && !infoOpen){
-      if (rescaling){
+      if (intro.active){
+        /* opening fly-through: ball waits at spawn, camera sweeps */
+        updateIntroCam(dt);
+      } else if (rescaling){
         /* world re-scaling: ball frozen in the glitter while the
            camera zooms out to restore its initial screen size */
         updateRescale(dt);
@@ -5825,22 +7947,32 @@ function frame(){
         for (var s=0;s<steps && state==='roll' && !clamber && !rescaling;s++)
           updateRoll(dt/steps, t);
       }
-      updateRollCam(dt);
+      if (!intro.active) updateRollCam(dt);
     } else if (state==='haul'){
       updateViewerCam(dt, t);
     } else if (state==='decorating'){
       updateDecorating(dt);
       updateViewerCam(dt, t);
+    } else if (state==='topper'){
+      updateTopperPick(dt, t);
+    } else if (state==='topperCine'){
+      updateTopperCine(dt, t);
     } else if (state==='viewer'){
       updateViewerCam(dt, t);
     }
     if (state!=='title') updateAttached(dt);
+    updateSetPieces(t);
+    updateTopperDim(dt);
+    updateItemGlow(t);
+    updateGarlandSpin(dt);
     updateModelViewer(dt);
     updateDirArrow(dt);
     updateChargeArrow(dt, t);
     updateGlitter(dt);
     updateFades(dt);
-    if (stage2.visible) updateSnow(dt, t);
+    if (stage2.visible) updateSnow(dt * (1 + 0.7*litBoost), t);
+    if (state==='decorating' || state==='viewer' ||
+        state==='topper' || state==='topperCine') updateDecorAnim(t);
     updateParticles(dt);
     updateOccluderFade(dt);
     updateContactShadow();
@@ -5865,6 +7997,7 @@ window.KC = {
     var sh = typeShape(t);
     return {id:t.id, name:t.name, size:t.size, biome:t.biome,
             weight:t.weight||1, colors:t.colors.slice(),
+            garland:!!t.garland, glow:t.glow||null,
             bulk:sh.bulk, longFactor:sh.long,
             effSize:t.size*sh.bulk, longSize:t.size*sh.long}; }); },
   get rollableLimits(){ return { vol:ballD*ROLL_UP_RATIO,
@@ -5874,7 +8007,8 @@ window.KC = {
   items: function(){ return items.map(function(i){
     return {type:i.type.id, biome:i.type.biome, color:i.color, size:i.size,
             effSize:effSizeOf(i), longSize:longSizeOf(i),
-            rollable:isRollable(i, ballD), taken:i.taken,
+            rollable:isRollable(i, ballD), taken:i.taken, anchored:!!i.anchored,
+            pattern:!!i.pattern,
             gone:!!i.gone, x:i.x, y:i.y, z:i.z}; }); },
   get speed(){ return Math.hypot(ballVel.x, ballVel.z); },
   get baseTopSpeed(){ return baseTopSpeed(); },
@@ -5954,6 +8088,18 @@ window.KC = {
   startRescale: startRescale,
   get cameraPos(){ return {x:camera.position.x, y:camera.position.y,
                             z:camera.position.z}; },
+  get topperCandidates(){ return topperItems.map(function(it){
+    return it.c.type.id; }); },
+  get topperIndex(){ return topperIndex; },
+  get topperDim(){ return topperDim; },
+  selectTopper: selectTopper,
+  confirmTopper: confirmTopper,
+  get litBoost(){ return litBoost; },
+  get introActive(){ return intro.active; },
+  get introT(){ return intro.t; },
+  skipIntro: finishIntro,
+  get startView(){ var sv = startView();
+    return {x:sv.x, z:sv.z, yaw:sv.yaw}; },
   get ballFullyObscured(){ return occBlocked; },
   get occluderFade(){ return occFade; },
   get occluderRays(){ return occRayCount; },
@@ -5972,6 +8118,11 @@ window.KC = {
              startD: level().start, goal: GOAL,
              spawn: spawnStats,
              totalItems: items.length, collected: collected.length,
+             fieldGarlands: fieldGarlands.length,
+             collectedGarlands: collected.filter(function(c){
+               return c.type.garland; }).length,
+             decorGarlands: decorItems.filter(function(d){
+               return d.garland; }).length,
              instancedMeshes: instancedMeshes.length,
              drawCalls: renderer.info.render.calls,
              triangles: renderer.info.render.triangles,
@@ -5981,7 +8132,7 @@ window.KC = {
 })();
 </script>
 <script>
-  // PWA service worker (cache rolling-christmas-v2, see assets/sw.js;
+  // PWA service worker (cache rolling-christmas-v3, see assets/sw.js;
   // published at the site root as sw.js). Skipped inside the artifact
   // preview iframe, where there is no root sw.js to register.
   if ('serviceWorker' in navigator && window.top === window.self) {
