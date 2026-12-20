@@ -38,8 +38,11 @@
   .hidden { display:none !important; }
 
   /* ---------- HUD ---------- */
+  /* Phone Three.js Game Guide rule 4: the top bar sits 40px down
+     from the top edge, clear of the iOS scroll-edge blur band,
+     plus the safe-area inset in the installed PWA. */
   #hud {
-    position:fixed; top:max(12px, env(safe-area-inset-top, 0px)); left:50%;
+    position:fixed; top:calc(40px + env(safe-area-inset-top, 0px)); left:50%;
     transform:translateX(-50%); z-index:10; pointer-events:none;
     background:rgba(16,42,33,.82); border:2px solid rgba(255,214,140,.55);
     border-radius:999px; padding:7px 16px 9px; text-align:center;
@@ -125,6 +128,7 @@
   }
   .bigBtn:active { transform:translateY(3px); box-shadow:0 2px 0 #7e1a14; }
   .keysHint { margin-top:8px; font-size:11.5px; color:#9fc7ae; font-weight:600; padding:0 6px; line-height:1.35; }
+  .versionStamp { margin-top:6px; font-size:11px; color:#7fae93; font-weight:600; letter-spacing:.03em; }
 
   #inventoryCard { top:50%; transform:translate(-50%,-50%); max-height:88dvh; overflow-y:auto; }
 
@@ -283,6 +287,11 @@
   <div id="levelDetail"></div>
   <button id="rollBtn" class="bigBtn">Start Rolling</button>
   <div class="keysHint">👇 Drag below ball · Double-tap ⚡ boost · Push 2s ⬆ climb / get unstuck</div>
+  <!-- Bump on every publish: this stamp and the service worker
+       cache name in assets/sw.js together (publish copies that
+       file to the site root as sw.js).
+       Current: v2, cache rolling-christmas-v2. -->
+  <div class="versionStamp">v2 · Updated Dec 19, 2026</div>
 </div>
 
 <div id="inventoryCard" class="card hidden">
@@ -443,6 +452,16 @@ sun.shadow.camera.left=-17; sun.shadow.camera.right=17;
 sun.shadow.camera.top=17; sun.shadow.camera.bottom=-17;
 sun.shadow.camera.near=2; sun.shadow.camera.far=60;
 sun.shadow.bias = -0.0006;
+/* normalBias, not more bias: the ball core sits exactly tangent to
+   the surface it rolls on, so at the contact point the sphere and
+   floor depths coincide in the shadow map and those texels compare
+   as lit — a lit hole in the middle of the ball's shadow, ringed
+   by shadow where the sphere curves away. Offsetting the receiver
+   sample along its normal puts the contact texels inside the
+   sphere's shadow volume and closes the hole. ~1.5 shadow texels
+   (34 m / 2048); much more and shadows detach from their casters.
+   Raising shadow.bias instead would widen the leak. */
+sun.shadow.normalBias = 0.025;
 scene.add(sun);
 var warmFill = new THREE.PointLight(0xffb36b, 60, 40, 1.8);
 warmFill.position.set(-8, 3.2, -5);
@@ -2390,6 +2409,58 @@ var ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28),
   new THREE.MeshBasicMaterial({ color:0xffd68c, transparent:true, opacity:0.9, side:THREE.DoubleSide, depthWrite:false }));
 ring.rotation.x = -Math.PI/2; ring.position.y = 0.04; ring.renderOrder = 2;
 stage1.add(ring);
+
+/* Contact shadow: a soft dark blob on the surface under the ball.
+   The shadow map alone leaks at the exact tangent point (see
+   sun.shadow.normalBias) and the collected things stuck on the
+   ball cast no shadows, so nothing darkens the contact patch;
+   this radial-gradient decal plugs any residual leak and grounds
+   the ball. It tracks the support surface below the ball — floor,
+   table top, ramp plank (pitched to the slope) — and softens,
+   spreads and fades as the ball leaves the ground. */
+var contactShadow = (function(){
+  var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  var ctx = cv.getContext('2d');
+  var grad = ctx.createRadialGradient(64,64,0, 64,64,64);
+  grad.addColorStop(0,    'rgba(0,0,0,0.34)');
+  grad.addColorStop(0.45, 'rgba(0,0,0,0.26)');
+  grad.addColorStop(0.75, 'rgba(0,0,0,0.10)');
+  grad.addColorStop(1,    'rgba(0,0,0,0)');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,128,128);
+  var geo = new THREE.PlaneGeometry(1,1);
+  geo.rotateX(-Math.PI/2);   /* lie flat; mesh identity = level */
+  var mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(cv), transparent:true, depthWrite:false }));
+  mesh.renderOrder = 1;      /* under the target ring and guide strip */
+  stage1.add(mesh);
+  return mesh;
+})();
+var _csNormal = new THREE.Vector3(), _csUp = new THREE.Vector3(0,1,0);
+function updateContactShadow(){
+  var R = ballD/2;
+  var sup = bestSupport(ballPos.x, ballPos.z, ballPos.y - R, 0, R);
+  var surfY = 0, slopeX = 0, slopeZ = 0;
+  if (sup.s){
+    surfY = surfaceHeightAt(sup.s,
+      clamp(ballPos.x, sup.s.x1, sup.s.x2),
+      clamp(ballPos.z, sup.s.z1, sup.s.z2));
+    var run = sup.s.axis==='x' ? sup.s.x2-sup.s.x1 : sup.s.z2-sup.s.z1;
+    var m = run ? (sup.s.y1-sup.s.y0)/run : 0;
+    if (sup.s.axis==='x') slopeX = m; else slopeZ = m;
+  }
+  /* height of the ball's underside over that surface; on a slope
+     the tangent sphere's bottom sits a little above the plank at
+     its centre, so grounded counts as zero gap */
+  var gap = ballGrounded ? 0 : Math.max(0, (ballPos.y - R) - surfY);
+  var spread = 1 + Math.min(gap*0.45, 0.9);
+  var size = ballD * 1.55 * spread;
+  contactShadow.scale.set(size, 1, size);
+  contactShadow.position.set(ballPos.x, surfY + 0.015, ballPos.z);
+  _csNormal.set(-slopeX, 1, -slopeZ).normalize();
+  contactShadow.quaternion.setFromUnitVectors(_csUp, _csNormal);
+  contactShadow.material.opacity =
+    Math.max(0.35, 1 - gap/(R*2.5 + 0.3));
+}
 
 /* ---- barrier climb + world re-scaling state ----
    Barrier climb: push against a barrier whose top is less than 50% of
@@ -5772,6 +5843,7 @@ function frame(){
     if (stage2.visible) updateSnow(dt, t);
     updateParticles(dt);
     updateOccluderFade(dt);
+    updateContactShadow();
     renderer.render(scene, camera);
   } catch(err){
     showErr(err && err.message ? err.message : String(err));
@@ -5909,12 +5981,12 @@ window.KC = {
 })();
 </script>
 <script>
-/* PWA: register the service worker that caches the game shell. */
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("./sw.js").catch(function () {});
-  });
-}
+  // PWA service worker (cache rolling-christmas-v2, see assets/sw.js;
+  // published at the site root as sw.js). Skipped inside the artifact
+  // preview iframe, where there is no root sw.js to register.
+  if ('serviceWorker' in navigator && window.top === window.self) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 </script>
 </body>
 </html>

@@ -2,8 +2,9 @@
    (page + local assets) so the installed PWA loads offline. The page
    itself is network-first (so updates reach players); local assets are
    cache-first. No external resources exist — three.js is vendored.
-   v1: first publish. */
-var CACHE = "rolling-christmas-v1";
+   v1: first publish. v2: shadow-hole fix (normalBias + contact blob),
+   40px top-bar shift, version stamp on the initial page. */
+var CACHE = "rolling-christmas-v2";
 var SHELL = [
   "./",
   "./index.html",
@@ -13,6 +14,7 @@ var SHELL = [
   "./assets/icon-512.png",
   "./assets/icon-maskable-512.png",
   "./assets/manifest.webmanifest",
+  "./assets/sw.js",
   "./assets/three.min.js"
 ];
 
