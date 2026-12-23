@@ -224,9 +224,34 @@
   #menuPanel button svg { width:23px; height:23px; display:block;
     fill:none; stroke:currentColor; stroke-width:2;
     stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
-  #menuSound .sndOff { display:none; }
-  #menuSound.muted .sndOn { display:none; }
-  #menuSound.muted .sndOff { display:block; }
+  /* ---------- Settings (Bubu Car style card) ---------- */
+  #settingsCard { top:calc((100dvh - var(--bottom-inset)) / 2);
+    transform:translate(-50%,-50%); z-index:40;
+    width:min(92vw, 320px); padding:14px 18px 12px; text-align:left; }
+  #settingsCard h2 { margin:0 36px 6px 0; font-size:22px; font-weight:900;
+    color:#fff3d6; text-shadow:0 2px 0 #a52a24; }
+  #pausedTag { font-size:13px; font-weight:700; color:#cfe8d8; opacity:.85;
+    margin-left:8px; vertical-align:2px; text-shadow:none; }
+  #settingsClose { position:absolute; top:8px; right:8px; width:40px; height:40px;
+    border-radius:50%; border:2px solid rgba(255,214,140,.55);
+    background:rgba(255,255,255,.08); color:#fff3d6; font-size:20px;
+    font-weight:900; line-height:1; }
+  .settingRow { display:flex; align-items:center; justify-content:space-between;
+    gap:12px; padding:10px 2px; border-top:1px solid rgba(255,255,255,.18); }
+  .settingName { font-size:16px; font-weight:800; line-height:1.2;
+    white-space:nowrap; }
+  .toggleBtn { flex:0 0 auto; min-width:54px; min-height:40px; padding:6px 12px;
+    border-radius:999px; border:2px solid rgba(255,214,140,.55);
+    background:rgba(255,255,255,.08); color:#fff3d6; font-size:14px;
+    font-weight:900; }
+  .toggleBtn[aria-pressed="true"] { background:linear-gradient(180deg,#f0564a,#c62f27);
+    border-color:#ffd68c; box-shadow:0 3px 0 #7e1a14; }
+  .toggleBtn:active { transform:scale(.96); }
+  #gyroStatus { font-size:13px; line-height:1.35; color:#ffe9c9;
+    margin:8px 2px 4px; }
+  #gyroStatus:empty { display:none; }
+  .settingsHint { font-size:12.5px; line-height:1.4; color:#9fc7ae;
+    font-weight:600; margin:6px 2px 2px; }
 
   /* ---------- Viewer / decorating bars ---------- */
   #viewerBar { position:fixed; z-index:15; left:14px;
@@ -328,8 +353,8 @@
   <!-- Bump on every publish: this stamp and the service worker
        cache name in assets/sw.js together (publish copies that
        file to the site root as sw.js).
-       Current: v3, cache rolling-christmas-v3. -->
-  <div class="versionStamp">v3 · Updated Dec 19, 2026</div>
+       Current: v4, cache rolling-christmas-v4. -->
+  <div class="versionStamp">v4 · Updated Dec 22, 2026</div>
 </div>
 
 <div id="inventoryCard" class="card hidden">
@@ -346,6 +371,7 @@
     <span>👇 Drag below ball — roll</span><span>⚡ Double-tap below — boost</span>
     <span>⬆ Push 2s — climb / get unstuck</span><span>● Vol ≤33% · long ≤85%</span>
     <span>🎢 Ramps — loot</span><span>✨ Grow 50% — zoom</span>
+    <span>📱 Gyro — tilt to roll (☰ ⚙)</span><span>☰ Menu — pauses the roll</span>
   </div>
   <div id="modelView"></div>
   <div id="modelBar">
@@ -357,6 +383,24 @@
   <div class="keysHint">Drag · pinch</div>
   <div id="dexHead"></div>
   <div id="dexGrid"></div>
+</div>
+
+<div id="settingsCard" class="card hidden">
+  <button id="settingsClose" aria-label="Close settings">×</button>
+  <h2>⚙ Settings<span id="pausedTag">⏸ Paused</span></h2>
+  <div class="settingRow">
+    <div class="settingName">🔊 Sound</div>
+    <button class="toggleBtn" id="soundBtn" aria-pressed="true">On</button>
+  </div>
+  <div class="settingRow">
+    <div class="settingName">📱 Gyro steering</div>
+    <button class="toggleBtn" id="gyroBtn" aria-pressed="false">Off</button>
+  </div>
+  <p id="gyroStatus" aria-live="polite"></p>
+  <p class="settingsHint">Tilt your phone to roll the ball — the hold
+    you are in when you turn it on (or start rolling) is level.
+    Dragging below the ball still wins while your finger is down,
+    and double-tap boost still works. Your choice is remembered.</p>
 </div>
 
 <button id="skipBtn" class="pillBtn hidden" aria-label="Skip decorating">Skip ≫</button>
@@ -380,7 +424,7 @@
   <div id="menuPanel">
     <button id="menuRestart" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M21 3v5h-5"/></svg></button>
     <button id="menuLevels" aria-label="Levels"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
-    <button id="menuSound" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5H4z"/><g class="sndOn"><path d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path d="M18.2 6.8a7.4 7.4 0 0 1 0 10.4"/></g><g class="sndOff"><path d="M15.5 9.5l5 5"/><path d="M20.5 9.5l-5 5"/></g></svg></button>
+    <button id="menuSettings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.17 5.16L10.59 4.74L10.76 1.88L13.24 1.88L13.41 4.74L14.83 5.16L16.14 5.87L18.28 3.96L20.04 5.72L18.13 7.86L18.84 9.17L19.26 10.59L22.12 10.76L22.12 13.24L19.26 13.41L18.84 14.83L18.13 16.14L20.04 18.28L18.28 20.04L16.14 18.13L14.83 18.84L13.41 19.26L13.24 22.12L10.76 22.12L10.59 19.26L9.17 18.84L7.86 18.13L5.72 20.04L3.96 18.28L5.87 16.14L5.16 14.83L4.74 13.41L1.88 13.24L1.88 10.76L4.74 10.59L5.16 9.17L5.87 7.86L3.96 5.72L5.72 3.96L7.86 5.87Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
     <button id="menuInfo" aria-label="Info"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r="0.7" fill="currentColor"/></svg></button>
   </div>
   <button id="menuBtn" aria-label="Menu">☰</button>
@@ -6069,12 +6113,221 @@ function ballControlTopY(){
   return Math.min(centreY + radiusPx + 8, usableBottom - 104);
 }
 
-function inputVector(){
+/* ---- gyro tilt, same scheme as Bubu Car's gyro steering ----
+   Deliberately gentle so it never feels twitchy: a 4° dead zone
+   around the calibrated hold, full lock only at 28° of tilt, a
+   soft power curve in between, and low-pass smoothing before it
+   reaches the ball. The hold you are in when you turn it on (or
+   start rolling) becomes neutral. Bubu's car auto-drives, so its
+   gyro only steers left/right; the ball needs both axes, so the
+   same mechanism also reads screen pitch: tilt the top away to
+   roll forward, toward you to roll back, roll left/right to
+   steer — the phone is a tray and the ball rolls downhill.
+   While a steering finger is down the drag wins and gyro is
+   ignored (Bubu's rule); double-tap boost and the 2 s climb
+   charge are unaffected. Unlike Bubu Car, the choice here is
+   persisted (its own localStorage key, so the Pokedex/stars
+   save is untouched) and re-applied at startup, before the
+   first roll. Default off: touch rolling stays the control. */
+var settings = { gyro:false };
+var SETTINGS_KEY = 'katamari-christmas-settings-v1';
+var gyroNeutral = null;   /* {roll,pitch} degrees of the comfortable hold */
+var gyroRaw = {x:0,y:0}, gyroSmooth = {x:0,y:0};
+var gyroListening = false, gyroStartToken = 0;
+var gyroPermAsking = false, gyroPermDenied = false;
+var gyroBtn = document.getElementById('gyroBtn');
+var soundBtn = document.getElementById('soundBtn');
+var gyroStatus = document.getElementById('gyroStatus');
+function setGyroStatus(msg){ gyroStatus.textContent = msg || ''; }
+function refreshSettingsUI(){
+  gyroBtn.textContent = settings.gyro ? 'On' : 'Off';
+  gyroBtn.setAttribute('aria-pressed', settings.gyro ? 'true' : 'false');
+  soundBtn.textContent = audio.on ? 'On' : 'Off';
+  soundBtn.setAttribute('aria-pressed', audio.on ? 'true' : 'false');
+}
+function saveSettings(){
+  try {
+    window.localStorage.setItem(SETTINGS_KEY,
+      JSON.stringify({ gyro: !!settings.gyro }));
+  } catch(e){ /* storage unavailable: choice stays session-only */ }
+}
+function loadSettings(){
+  var raw = null;
+  try { raw = window.localStorage.getItem(SETTINGS_KEY); }
+  catch(e){ return; }
+  if (!raw) return;
+  try {
+    var data = JSON.parse(raw);
+    if (data && data.gyro === true) settings.gyro = true;
+  } catch(e){ /* corrupt settings: fall back to gyro off */ }
+}
+function gyroNormFor(diffDeg){ // tilt past neutral -> -1..1 input
+  var a = Math.abs(diffDeg);
+  if (a <= 4) return 0; // dead zone: small tilts do almost nothing
+  var x = Math.min(1, (a-4)/24); // full lock at 28 degrees
+  return (diffDeg<0?-1:1)*Math.pow(x,1.35); // gentle centre, firmer edges
+}
+/* Tilt in degrees of physical screen roll (+ = right side down)
+   and pitch (+ = top toward you), identical in every orientation.
+   Project the world-up vector into screen axes: from beta/gamma,
+   up in device coords is
+   (-cos(beta)sin(gamma), sin(beta), cos(beta)cos(gamma));
+   screen right/up in device coords follow the orientation angle,
+   and roll is the angle of that projection from screen-up, pitch
+   its angle from screen-out. A degree of tilt then reads a
+   degree in portrait and landscape alike, at any recline. */
+function gyroTiltFromEvent(e, angOverride){
+  if (!e || typeof e.beta !== 'number' || typeof e.gamma !== 'number' ||
+      !isFinite(e.beta) || !isFinite(e.gamma)) return null;
+  var ang = 0;
+  if (typeof angOverride === 'number') ang = angOverride;
+  else if (window.screen && screen.orientation &&
+           typeof screen.orientation.angle === 'number')
+    ang = screen.orientation.angle;
+  else if (typeof window.orientation === 'number') ang = window.orientation;
+  var b = e.beta*Math.PI/180, g = e.gamma*Math.PI/180;
+  var ux = -Math.cos(b)*Math.sin(g), uy = Math.sin(b); // up, device x/y
+  var uz = Math.cos(b)*Math.cos(g);                    // up, out of screen
+  var rx, ry, uxx, uyy; // screen right / screen up, in device x/y
+  if (ang===90){ rx=0; ry=-1; uxx=1; uyy=0; }        // landscape, top pointing left
+  else if (ang===-90 || ang===270){ rx=0; ry=1; uxx=-1; uyy=0; }
+  else if (ang===180){ rx=-1; ry=0; uxx=0; uyy=-1; } // upside-down portrait
+  else { rx=1; ry=0; uxx=0; uyy=1; }                 // portrait
+  var alongRight = ux*rx + uy*ry, alongUp = ux*uxx + uy*uyy;
+  if (Math.hypot(alongRight, alongUp) < 0.08) return null; // screen near-flat: roll undefined
+  return {
+    roll: -Math.atan2(alongRight, alongUp)*180/Math.PI,
+    pitch: Math.atan2(alongUp, uz)*180/Math.PI
+  };
+}
+/* Rotating the phone re-centres the dead zone on the new hold,
+   so portrait and landscape share the same centred dead zone
+   instead of carrying the old orientation's neutral across. */
+function gyroRecalibrate(){
+  if (settings.gyro){
+    gyroNeutral = null; gyroRaw = {x:0,y:0}; gyroSmooth = {x:0,y:0};
+  }
+}
+window.addEventListener('orientationchange', gyroRecalibrate);
+if (window.screen && screen.orientation &&
+    screen.orientation.addEventListener)
+  screen.orientation.addEventListener('change', gyroRecalibrate);
+function onDeviceOrientation(e){
+  var tilt = gyroTiltFromEvent(e);
+  if (!tilt) return;
+  if (gyroNeutral === null){ // first reading = the comfortable hold
+    gyroNeutral = tilt; gyroRaw = {x:0,y:0};
+    setGyroStatus(''); // toggle shows On; no status line needed
+    return;
+  }
+  var dRoll = ((tilt.roll - gyroNeutral.roll + 540) % 360) - 180;
+  var dPitch = ((tilt.pitch - gyroNeutral.pitch + 540) % 360) - 180;
+  /* right side down rolls right; top away (pitch drops) rolls
+     forward, which is -y in input space, like dragging up */
+  gyroRaw = { x: gyroNormFor(dRoll), y: gyroNormFor(dPitch) };
+}
+function startGyro(){
+  settings.gyro = true;
+  saveSettings();
+  gyroNeutral = null; gyroRaw = {x:0,y:0}; gyroSmooth = {x:0,y:0};
+  refreshSettingsUI();
+  if (typeof DeviceOrientationEvent === 'undefined'){
+    setGyroStatus('Gyro not available on this device.');
+    return;
+  }
+  if (!gyroListening){
+    window.addEventListener('deviceorientation', onDeviceOrientation);
+    gyroListening = true;
+  }
+  setGyroStatus('Calibrating…');
+  var token = ++gyroStartToken;
+  setTimeout(function(){
+    if (token === gyroStartToken && settings.gyro && gyroNeutral === null)
+      setGyroStatus('No motion readings — gyro needs a phone sensor.');
+  }, 3500);
+}
+function stopGyro(){
+  settings.gyro = false;
+  saveSettings();
+  gyroNeutral = null; gyroRaw = {x:0,y:0}; gyroSmooth = {x:0,y:0};
+  gyroPermDenied = false;
+  if (gyroListening){
+    window.removeEventListener('deviceorientation', onDeviceOrientation);
+    gyroListening = false;
+  }
+  refreshSettingsUI();
+  setGyroStatus('');
+}
+gyroBtn.addEventListener('click', function(){
+  initAudio();
+  if (settings.gyro){ stopGyro(); return; }
+  if (typeof DeviceOrientationEvent === 'undefined'){
+    setGyroStatus('Gyro not available on this device.');
+    return;
+  }
+  if (typeof DeviceOrientationEvent.requestPermission === 'function'){
+    // iOS: motion access must be granted from this tap.
+    DeviceOrientationEvent.requestPermission().then(function(result){
+      if (result === 'granted') startGyro();
+      else {
+        settings.gyro = false; saveSettings(); refreshSettingsUI();
+        setGyroStatus('Motion permission not granted.');
+      }
+    }).catch(function(){
+      settings.gyro = false; saveSettings(); refreshSettingsUI();
+      setGyroStatus('Motion permission not granted.');
+    });
+  } else startGyro();
+});
+soundBtn.addEventListener('click', function(){
+  audio.on = !audio.on;
+  refreshSettingsUI();
+  if (audio.on){ initAudio(); tone(880,0.2,'triangle',0.2); }
+});
+/* Persisted-on after a reload: if iOS has not already granted
+   motion access for this site, no readings arrive until a tap
+   asks — so the first tap anywhere (Start Rolling, the menu…)
+   requests it. Once readings flow, gyroNeutral is set and this
+   never asks again; a denial is not nagged about. */
+document.addEventListener('click', function(){
+  if (!settings.gyro || gyroNeutral !== null ||
+      gyroPermAsking || gyroPermDenied) return;
+  if (typeof DeviceOrientationEvent === 'undefined' ||
+      typeof DeviceOrientationEvent.requestPermission !== 'function')
+    return;
+  gyroPermAsking = true;
+  DeviceOrientationEvent.requestPermission().then(function(result){
+    gyroPermAsking = false;
+    if (result === 'granted' && settings.gyro) startGyro();
+    else if (result !== 'granted'){
+      gyroPermDenied = true;
+      setGyroStatus('Motion permission not granted.');
+    }
+  }).catch(function(){
+    gyroPermAsking = false;
+    gyroPermDenied = true;
+    setGyroStatus('Motion permission not granted.');
+  });
+});
+loadSettings();
+refreshSettingsUI();
+if (settings.gyro) startGyro(); /* persisted choice, before the first roll */
+
+function inputVector(dt){
   var x = joyVec.x, y = joyVec.y;
   if (keys['arrowleft']||keys['a']) x -= 1;
   if (keys['arrowright']||keys['d']) x += 1;
   if (keys['arrowup']||keys['w']) y -= 1;
   if (keys['arrowdown']||keys['s']) y += 1;
+  /* gyro tilt merges into the input vector, smoothed dt*3.5
+     toward the raw tilt like Bubu Car — but a steering drag
+     still wins while the finger is down */
+  if (settings.gyro && joyId === null){
+    var k = Math.min(1, (dt||0)*3.5);
+    gyroSmooth.x += (gyroRaw.x - gyroSmooth.x)*k;
+    gyroSmooth.y += (gyroRaw.y - gyroSmooth.y)*k;
+    x += gyroSmooth.x; y += gyroSmooth.y;
+  }
   var len = Math.sqrt(x*x+y*y);
   if (len>1){ x/=len; y/=len; }
   return { x:x, y:y };
@@ -7119,7 +7372,7 @@ function updateBarrierCharge(dt, input, fwdX, fwdZ){
 }
 
 function updateRoll(dt, t){
-  var input = inputVector();
+  var input = inputVector(dt);
   var R = ballD/2;
   if (boostTimeLeft > 0){
     boostTimeLeft = Math.max(0, boostTimeLeft - dt);
@@ -7540,6 +7793,8 @@ var rollBtn = document.getElementById('rollBtn');
 var menuBtn = document.getElementById('menuBtn');
 var menuPanel = document.getElementById('menuPanel');
 var infoOpen = false;
+var settingsOpen = false;
+var settingsCard = document.getElementById('settingsCard');
 
 /* ---- Info panel: Help + Pokedex model viewer ----
    One panel instead of separate Help / viewer controls: short help
@@ -7806,6 +8061,9 @@ function selectLevel(idx){
 }
 function beginRoll(){
   closeInfo();
+  closeSettings();
+  /* like Bubu Car's DRIVE tap: the hold at roll start is neutral */
+  if (settings.gyro) gyroRecalibrate();
   startCard.classList.add('hidden');
   stage2.visible = false;
   stage1.visible = true;
@@ -7838,6 +8096,7 @@ function goToLevels(){
   intro.active = false;
   state = 'title';
   closeInfo();
+  closeSettings();
   stage2.visible = false;
   stage1.visible = true;
   inventoryCard.classList.add('hidden');
@@ -7876,16 +8135,30 @@ document.getElementById('menuLevels').addEventListener('click', function(){
   menuPanel.classList.remove('open');
   goToLevels();
 });
-var soundBtn = document.getElementById('menuSound');
-soundBtn.addEventListener('click', function(){
-  audio.on = !audio.on;
-  soundBtn.classList.toggle('muted', !audio.on);
-  soundBtn.setAttribute('aria-label', audio.on ? 'Sound on' : 'Sound off');
-  if (audio.on){ initAudio(); tone(880,0.2,'triangle',0.2); }
-});
 document.getElementById('menuInfo').addEventListener('click', function(){
   menuPanel.classList.remove('open');
   openInfo();
+});
+/* Settings is reached from the already-paused hamburger menu:
+   picking it collapses the menu bar and the card keeps the roll
+   frozen (see frame); closing with the × resumes. */
+function openSettings(){
+  menuPanel.classList.remove('open');
+  refreshSettingsUI();
+  settingsOpen = true;
+  settingsCard.classList.remove('hidden');
+}
+function closeSettings(){
+  settingsOpen = false;
+  settingsCard.classList.add('hidden');
+}
+document.getElementById('menuSettings').addEventListener('click', function(){
+  initAudio();
+  openSettings();
+});
+document.getElementById('settingsClose').addEventListener('click', closeSettings);
+window.addEventListener('keydown', function(e){
+  if (settingsOpen && e.key === 'Escape') closeSettings();
 });
 
 window.addEventListener('resize', function(){
@@ -7929,7 +8202,10 @@ function frame(){
       updateTitleCam(t);
       ballGroup.position.copy(ballPos);
       ballSpin.rotation.y = reducedMotion ? 0 : Math.sin(t*0.6)*0.4;
-    } else if (state==='roll' && !infoOpen){
+    /* paused while any menu layer is up — hamburger panel,
+       Settings card or Info — and resumes when it closes */
+    } else if (state==='roll' && !infoOpen && !settingsOpen &&
+               !menuPanel.classList.contains('open')){
       if (intro.active){
         /* opening fly-through: ball waits at spawn, camera sweeps */
         updateIntroCam(dt);
@@ -8074,6 +8350,17 @@ window.KC = {
   get clambering(){ return !!clamber; },
   get infoOpen(){ return infoOpen; },
   openInfo: openInfo, closeInfo: closeInfo,
+  get settingsOpen(){ return settingsOpen; },
+  openSettings: openSettings, closeSettings: closeSettings,
+  get menuOpen(){ return menuPanel.classList.contains('open'); },
+  get gyroOn(){ return settings.gyro; },
+  get gyroVec(){ return { x:gyroSmooth.x, y:gyroSmooth.y,
+                          rawX:gyroRaw.x, rawY:gyroRaw.y }; },
+  get gyroNeutral(){ return gyroNeutral ?
+    { roll:gyroNeutral.roll, pitch:gyroNeutral.pitch } : null; },
+  gyroNormFor: gyroNormFor,
+  gyroTiltFromEvent: gyroTiltFromEvent,
+  get inputVec(){ return inputVector(0); },
   get modelIndex(){ return modelIdx; },
   get modelName(){ return ITEM_TYPES[modelIdx].name; },
   selectModel: selectModel,
@@ -8132,7 +8419,7 @@ window.KC = {
 })();
 </script>
 <script>
-  // PWA service worker (cache rolling-christmas-v3, see assets/sw.js;
+  // PWA service worker (cache rolling-christmas-v4, see assets/sw.js;
   // published at the site root as sw.js). Skipped inside the artifact
   // preview iframe, where there is no root sw.js to register.
   if ('serviceWorker' in navigator && window.top === window.self) {

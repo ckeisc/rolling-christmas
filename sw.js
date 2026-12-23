@@ -9,8 +9,11 @@
    progress back, per-biome starting views + 2.3s fly-through, coiled
    garlands unfurling to max 6 drapes, tree-only lighting effects,
    topper pick from a ring of 10 with cinematic fly-up, toy-train
-   roll-up fix, decluttered topper selection. */
-var CACHE = "rolling-christmas-v3";
+   roll-up fix, decluttered topper selection. v4: Bubu Car gyro steering
+   ported to the ball (persisted Settings toggle, off by default),
+   gear-icon Settings entry in the hamburger menu, Sound moved into
+   Settings. */
+var CACHE = "rolling-christmas-v4";
 var SHELL = [
   "./",
   "./index.html",

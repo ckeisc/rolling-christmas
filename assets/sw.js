@@ -3,7 +3,7 @@
 // the start screen, so installed PWAs pick up the new build.
 // Publish step: copy this file to the site root as sw.js (a service
 // worker can only control pages at or below its own path).
-var CACHE = 'rolling-christmas-v3';
+var CACHE = 'rolling-christmas-v4';
 var CORE = [
   './',
   './index.html',
