@@ -353,8 +353,8 @@
   <!-- Bump on every publish: this stamp and the service worker
        cache name in assets/sw.js together (publish copies that
        file to the site root as sw.js).
-       Current: v4, cache rolling-christmas-v4. -->
-  <div class="versionStamp">v4 · Updated Dec 22, 2026</div>
+       Current: v5, cache rolling-christmas-v5. -->
+  <div class="versionStamp">v5 · Updated Dec 23, 2026</div>
 </div>
 
 <div id="inventoryCard" class="card hidden">
@@ -505,8 +505,14 @@ function fanfare(){
 var container = document.getElementById('game');
 var renderer = new THREE.WebGLRenderer({ antialias:true });
 /* adaptive resolution: full quality while the frame rate holds, step the
-   pixel ratio down (and back up) if the device starts to struggle */
-var maxPixelRatio = Math.max(1, Math.min(window.devicePixelRatio||1, 2,
+   pixel ratio down (and back up) if the device starts to struggle.
+   The ceiling is 1.75, not 2: on a 390x844 phone that is ~1.0M
+   fragments a frame instead of ~1.32M, a quarter less fragment work
+   everywhere — most of all zoomed out, where the whole arena fills
+   the screen — and flat-shaded chunky geometry at that size is
+   indistinguishable from 2x in play. Starting under the ceiling
+   also means the scaler rarely has to step (and realloc) at all. */
+var maxPixelRatio = Math.max(1, Math.min(window.devicePixelRatio||1, 1.75,
   Math.sqrt(1600000 / Math.max(1, window.innerWidth*window.innerHeight))));
 var curPixelRatio = maxPixelRatio;
 var adaptTime = 0, adaptFrames = 0;
@@ -518,6 +524,13 @@ renderer.setPixelRatio(curPixelRatio);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+/* The shadow pass re-renders every caster in the arena; refreshing
+   it every other frame halves that cost. Nothing in the scene moves
+   fast enough for a one-frame-old shadow to read — the ball's
+   contact blob (updateContactShadow) still tracks every frame, so
+   grounding never lags. The frame loop flips needsUpdate. */
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -535,7 +548,11 @@ scene.add(hemi);
 var sun = new THREE.DirectionalLight(0xffe7c4, 2.0);
 sun.position.set(14, 22, 10);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+/* 1024 shadow map, not 2048: the shadow pass re-renders every caster
+   (~830k of the ~1.84M triangles on the largest level) into this map
+   every frame, so halving the map quarters the depth-raster work.
+   The normalBias scales with the texel size to keep the fix below. */
+sun.shadow.mapSize.set(1024, 1024);
 sun.shadow.camera.left=-17; sun.shadow.camera.right=17;
 sun.shadow.camera.top=17; sun.shadow.camera.bottom=-17;
 sun.shadow.camera.near=2; sun.shadow.camera.far=60;
@@ -547,15 +564,23 @@ sun.shadow.bias = -0.0006;
    by shadow where the sphere curves away. Offsetting the receiver
    sample along its normal puts the contact texels inside the
    sphere's shadow volume and closes the hole. ~1.5 shadow texels
-   (34 m / 2048); much more and shadows detach from their casters.
+   (34 m / 1024); much more and shadows detach from their casters.
    Raising shadow.bias instead would widen the leak. */
-sun.shadow.normalBias = 0.025;
+sun.shadow.normalBias = 0.05;
 scene.add(sun);
 var warmFill = new THREE.PointLight(0xffb36b, 60, 40, 1.8);
 warmFill.position.set(-8, 3.2, -5);
 scene.add(warmFill);
 
-var vertexMat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.72, metalness:0.02, flatShading:true });
+/* Lambert, not Standard, for everything vertex-coloured (items,
+   scenery) and the big matte floor/snow/rug surfaces: the old
+   Standard settings (roughness 0.72, metalness 0.02) were already
+   near-matte, so the GGX specular the phone GPU was evaluating
+   per fragment — over most of the screen, most of all zoomed out
+   with the whole arena in frame — bought almost nothing visible.
+   Screenshot A/B on Garden 3: mean pixel difference under 2/255.
+   The ball, pond and metal bits keep Standard for their sheen. */
+var vertexMat = new THREE.MeshLambertMaterial({ vertexColors:true, flatShading:true });
 var basicVertexMat = new THREE.MeshBasicMaterial({ vertexColors:true });
 
 /* ---- animated glow overlays ----
@@ -618,7 +643,7 @@ var occUniforms = {
   uOccBallPos: { value: new THREE.Vector3() },
   uOccBallRadius: { value: 0.15 }
 };
-var sceneryMat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.72, metalness:0.02, flatShading:true });
+var sceneryMat = new THREE.MeshLambertMaterial({ vertexColors:true, flatShading:true });
 sceneryMat.onBeforeCompile = function(shader){
   shader.uniforms.uOccFade = occUniforms.uOccFade;
   shader.uniforms.uOccBallPos = occUniforms.uOccBallPos;
@@ -659,7 +684,13 @@ sceneryMat.onBeforeCompile = function(shader){
 /* ---- merged-geometry builder: many primitives -> one low-poly mesh ---- */
 function Builder(){ this.parts=[]; }
 Builder.prototype.add = function(geo, color, x,y,z, rx,ry,rz, sx,sy,sz){
-  var g = geo.index ? geo.toNonIndexed() : geo;
+  /* keep the primitive's index: the merged geometry stays indexed,
+     so the GPU shades each vertex once instead of once per triangle
+     (~3x fewer vertex invocations — the old toNonIndexed() tripled
+     the vertex count of every part). Parts never share vertices, so
+     indexed and non-indexed merges render identically, flat-shaded
+     or not. */
+  var g = geo;
   var q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0, ry||0, rz||0));
   var m = new THREE.Matrix4().compose(
     new THREE.Vector3(x||0,y||0,z||0), q,
@@ -669,24 +700,45 @@ Builder.prototype.add = function(geo, color, x,y,z, rx,ry,rz, sx,sy,sz){
   return this;
 };
 Builder.prototype.box = function(w,h,d,color,x,y,z,rx,ry,rz){ return this.add(new THREE.BoxGeometry(w,h,d),color,x,y,z,rx,ry,rz); };
-Builder.prototype.cyl = function(rt,rb,h,color,x,y,z,rx,ry,rz,seg){ return this.add(new THREE.CylinderGeometry(rt,rb,h,seg||10),color,x,y,z,rx,ry,rz); };
-Builder.prototype.sph = function(r,color,x,y,z,sx,sy,sz,rx,ry,rz){ return this.add(new THREE.SphereGeometry(r,9,7),color,x,y,z,rx,ry,rz,sx,sy,sz); };
-Builder.prototype.cone = function(r,h,color,x,y,z,rx,ry,rz,seg){ return this.add(new THREE.ConeGeometry(r,h,seg||9),color,x,y,z,rx,ry,rz); };
-Builder.prototype.tor = function(r,t,color,x,y,z,rx,ry,rz){ return this.add(new THREE.TorusGeometry(r,t,7,14),color,x,y,z,rx,ry,rz); };
+/* Segment counts are deliberately lean: the field holds ~960 things
+   and the heavy types repeat one primitive dozens of times (a bead
+   garland is 36 spheres, a paper chain 18 tori), so sphere/torus
+   tessellation is multiplied by thousands of instances every frame
+   — and by the shadow pass on top. 7x5 spheres (56 tris, was 108)
+   and 6x10 tori (120, was 196) keep the chunky flat-shaded read at
+   the size these things are actually seen, for roughly half the
+   vertex work. The roll-up volume/longest-side factors are measured
+   from the same geometry, so they track automatically. */
+Builder.prototype.cyl = function(rt,rb,h,color,x,y,z,rx,ry,rz,seg){ return this.add(new THREE.CylinderGeometry(rt,rb,h,seg||8),color,x,y,z,rx,ry,rz); };
+Builder.prototype.sph = function(r,color,x,y,z,sx,sy,sz,rx,ry,rz){ return this.add(new THREE.SphereGeometry(r,7,5),color,x,y,z,rx,ry,rz,sx,sy,sz); };
+Builder.prototype.cone = function(r,h,color,x,y,z,rx,ry,rz,seg){ return this.add(new THREE.ConeGeometry(r,h,seg||7),color,x,y,z,rx,ry,rz); };
+Builder.prototype.tor = function(r,t,color,x,y,z,rx,ry,rz){ return this.add(new THREE.TorusGeometry(r,t,6,10),color,x,y,z,rx,ry,rz); };
 Builder.prototype.oct = function(r,color,x,y,z,sx,sy,sz,rx,ry,rz){ return this.add(new THREE.OctahedronGeometry(r),color,x,y,z,rx,ry,rz,sx,sy,sz); };
 Builder.prototype.build = function(){
-  var total=0, i, part;
-  for (i=0;i<this.parts.length;i++) total += this.parts[i].g.attributes.position.count;
+  var total=0, i, part, itotal=0;
+  for (i=0;i<this.parts.length;i++){
+    total += this.parts[i].g.attributes.position.count;
+    var ix0 = this.parts[i].g.index;
+    itotal += ix0 ? ix0.count : this.parts[i].g.attributes.position.count;
+  }
   var pos=new Float32Array(total*3), nor=new Float32Array(total*3), col=new Float32Array(total*3);
-  var off=0;
+  /* one shared index: indexed parts contribute their own index
+     (offset by the part's vertex base); index-less parts
+     (e.g. OctahedronGeometry) get a trivial sequential index */
+  var idx=new (total>65535 ? Uint32Array : Uint16Array)(itotal);
+  var off=0, ioff=0;
   for (i=0;i<this.parts.length;i++){
     part=this.parts[i];
     var p=part.g.attributes.position, n=part.g.attributes.normal;
     pos.set(p.array, off*3); nor.set(n.array, off*3);
     for (var j=0;j<p.count;j++){ col[(off+j)*3]=part.c.r; col[(off+j)*3+1]=part.c.g; col[(off+j)*3+2]=part.c.b; }
+    var ix=part.g.index;
+    if (ix){ for (var k=0;k<ix.count;k++) idx[ioff+k]=ix.array[k]+off; ioff+=ix.count; }
+    else { for (var k2=0;k2<p.count;k2++) idx[ioff+k2]=off+k2; ioff+=p.count; }
     off += p.count;
   }
   var geo=new THREE.BufferGeometry();
+  geo.setIndex(new THREE.BufferAttribute(idx,1));
   geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor,3));
   geo.setAttribute('color', new THREE.BufferAttribute(col,3));
@@ -1105,8 +1157,17 @@ var ITEM_TYPES = [
     On the floor each is a short coil, like a garland taken out of
     its box and set down; in the decorating phase it unfurls into
     a long drape spiralling round the tree (garlandDrape). They
-    turn slowly in the field and their lights/sparkles blink. */
- { id:'beads', name:'Bead Garland', size:0.15, biome:'shared', weight:2.5,
+    turn slowly in the field and their lights/sparkles blink.
+    Field presence (Dec 23): garlands used to dominate their size
+    bands (weights 2-3, 150-200+ coils on the big levels). The
+    weights below are cut to ~1/8 of that — not 1/5, because pick
+    probability does not scale linearly when a type dominates its
+    band — which lands the field count at ~20% of before on every
+    level. The coils that remain are placed at twice the size
+    (GARLAND_FIELD_SCALE in spawnItems); `size` here stays the
+    slot-matching size, so they still turn up in the same bands,
+    just fewer and bigger. Decorating drapes are unaffected. */
+ { id:'beads', name:'Bead Garland', size:0.15, biome:'shared', weight:0.31,
    garland:true, glow:'twinkle',
    colors:[0xf2c14e,0xe2453c,0xc0c6cc,0xf49ac1,0x3e92cc],
    makeGlow:function(b,c){
@@ -1123,7 +1184,7 @@ var ITEM_TYPES = [
     [[0.44,0.07,0.18],[0.52,0.06,0.30],[0.56,0.06,0.44]].forEach(function(p2,i){
       b.sph(0.072, i%2 ? c : 0xfff3e0, p2[0],p2[1],p2[2]); });
  }},
- { id:'lights', name:'String Lights', size:0.17, biome:'shared', weight:3,
+ { id:'lights', name:'String Lights', size:0.17, biome:'shared', weight:0.38,
    garland:true, glow:'blink',
    colors:[0xffd23f,0xff5a4e,0x6ec6ff,0x8dff9a,0xff9fd0],
    makeGlow:function(b,c){ coilBulbs(b, true); },
@@ -1137,7 +1198,7 @@ var ITEM_TYPES = [
     b.box(0.03,0.03,0.12,0xc0c6cc,0.56,0.09,0.30,0,-0.5,0);
     b.box(0.03,0.03,0.12,0xc0c6cc,0.52,0.09,0.36,0,-0.5,0);
  }},
- { id:'ribbon', name:'Ribbon Garland', size:0.19, biome:'shared', weight:2.5,
+ { id:'ribbon', name:'Ribbon Garland', size:0.19, biome:'shared', weight:0.31,
    garland:true, glow:'twinkle',
    colors:[0xe2453c,0xf2c14e,0x2a7d4f,0xf49ac1,0x3e92cc,0x9b5de5],
    makeGlow:function(b,c){
@@ -1154,7 +1215,7 @@ var ITEM_TYPES = [
     b.box(0.11,0.34,0.03,c,-0.10,0.22,0.38,0.25,0,0.18);
     b.box(0.11,0.34,0.03,c,0.10,0.22,0.38,0.25,0,-0.18);
  }},
- { id:'tinsel', name:'Tinsel Garland', size:0.22, biome:'shared', weight:3,
+ { id:'tinsel', name:'Tinsel Garland', size:0.22, biome:'shared', weight:0.38,
    garland:true, glow:'twinkle',
    colors:[0xdfe6ee,0xffffff,0xf2c14e,0xe2453c,0x2a7d4f,0xf49ac1,0xa8dadc],
    makeGlow:function(b,c){
@@ -1176,7 +1237,7 @@ var ITEM_TYPES = [
     [[0.46,0.08,0.14],[0.56,0.07,0.28]].forEach(function(p2){
       b.oct(0.09,c,p2[0],p2[1],p2[2],1.5,0.7,1.5); });
  }},
- { id:'paperchain', name:'Paper Chain', size:0.25, biome:'shared', weight:2,
+ { id:'paperchain', name:'Paper Chain', size:0.25, biome:'shared', weight:0.25,
    garland:true,
    colors:[0xe2453c,0x2a7d4f,0x3e92cc,0xf49ac1,0xf2c14e],
    make:function(b,c){
@@ -1190,7 +1251,7 @@ var ITEM_TYPES = [
       }
     });
  }},
- { id:'bunting', name:'Felt Bunting', size:0.28, biome:'shared', weight:2,
+ { id:'bunting', name:'Felt Bunting', size:0.28, biome:'shared', weight:0.25,
    garland:true,
    colors:[0xe2453c,0x2a7d4f,0x3e92cc,0xf49ac1,0xf2b134],
    make:function(b,c){
@@ -1692,22 +1753,37 @@ function addGlowChild(mesh, type, color){
    thing of the same length still cannot. */
 function typeShape(type){
   if (type._shape) return type._shape;
-  var pos = itemGeometry(type, type.colors[0]).attributes.position.array;
+  /* NOTE: the geometry is indexed now (see Builder) — the volume
+     sum must walk TRIANGLES through the index, not consecutive
+     vertex triples. Walking raw positions here silently computed
+     garbage bulk factors, which changed roll-up eligibility and
+     growth for every type. */
+  var geo = itemGeometry(type, type.colors[0]);
+  var pos = geo.attributes.position.array;
   var mnx=1e9,mny=1e9,mnz=1e9,mxx=-1e9,mxy=-1e9,mxz=-1e9, vol=0;
   for (var i=0;i<pos.length;i+=3){
     if (pos[i]<mnx) mnx=pos[i]; if (pos[i]>mxx) mxx=pos[i];
     if (pos[i+1]<mny) mny=pos[i+1]; if (pos[i+1]>mxy) mxy=pos[i+1];
     if (pos[i+2]<mnz) mnz=pos[i+2]; if (pos[i+2]>mxz) mxz=pos[i+2];
   }
-  for (var j=0;j<pos.length;j+=9){
-    var ax=pos[j],ay=pos[j+1],az=pos[j+2];
-    var bx=pos[j+3],by=pos[j+4],bz=pos[j+5];
-    var cx=pos[j+6],cy=pos[j+7],cz=pos[j+8];
+  var ix = geo.index ? geo.index.array : null;
+  var triCount = ix ? ix.length/3 : pos.length/9;
+  for (var t=0;t<triCount;t++){
+    var a,b,c;
+    if (ix){ a=ix[t*3]*3; b=ix[t*3+1]*3; c=ix[t*3+2]*3; }
+    else { a=t*9; b=t*9+3; c=t*9+6; }
+    var ax=pos[a],ay=pos[a+1],az=pos[a+2];
+    var bx=pos[b],by=pos[b+1],bz=pos[b+2];
+    var cx=pos[c],cy=pos[c+1],cz=pos[c+2];
     vol += (ax*(by*cz-bz*cy) - ay*(bx*cz-bz*cx) + az*(bx*cy-by*cx))/6;
   }
   type._shape = {
     bulk: clamp(Math.cbrt(Math.abs(vol))/0.65, 0.35, 1),
-    long: Math.max(mxx-mnx, mxy-mny, mxz-mnz)
+    long: Math.max(mxx-mnx, mxy-mny, mxz-mnz),
+    /* ground footprint, its centre offset and the model height, for
+       the fake blob shadow under each field item (see writeBlob) */
+    footX: mxx-mnx, footZ: mxz-mnz, footH: mxy-mny,
+    footCX: (mnx+mxx)/2, footCZ: (mnz+mxz)/2
   };
   return type._shape;
 }
@@ -1891,14 +1967,21 @@ var solidSets = { kitchen:[], garden:[], workshop:[] };
 var solids = solidSets.kitchen;
 
 function addObstacle(x,z,r,h,plat){
-  obstacles.push({x:x,z:z,r:r,h:(h==null?99:h),plat:!!plat});
+  var o = {x:x,z:z,r:r,h:(h==null?99:h),plat:!!plat};
+  obstacles.push(o);
+  return o;
 }
 function addSolid(x1,x2,z1,z2,top,bot){
-  solids.push({x1:x1,x2:x2,z1:z1,z2:z2,top:top,bot:bot||0});
+  var s = {x1:x1,x2:x2,z1:z1,z2:z2,top:top,bot:bot||0};
+  solids.push(s);
+  return s;
 }
-function obstacleRow(x1,z1,x2,z2,r,step,h,plat){
+function obstacleRow(x1,z1,x2,z2,r,step,h,plat,under){
   var d=Math.hypot(x2-x1,z2-z1), n=Math.max(1,Math.round(d/step));
-  for (var i=0;i<=n;i++) addObstacle(x1+(x2-x1)*i/n, z1+(z2-z1)*i/n, r, h, plat);
+  for (var i=0;i<=n;i++){
+    var o = addObstacle(x1+(x2-x1)*i/n, z1+(z2-z1)*i/n, r, h, plat);
+    if (under) o.under = under;   /* clearance under a legged top */
+  }
 }
 
 /* ---- furniture tops, ramps and bridges ----
@@ -1912,9 +1995,15 @@ function obstacleRow(x1,z1,x2,z2,r,step,h,plat){
    open) get invisible guard rails in the physics (see railState):
    a 20%-of-ball-height lip on every edge, except where a ramp,
    bridge or neighbouring top meets the edge — those are openings
-   the ball rolls through freely. */
-function surf(kind,x1,x2,z1,z2,axis,y0,y1){
+   the ball rolls through freely. A flat top on legs (dining table,
+   chairs, stools, picnic table, bench, sled, work table) carries
+   `bot`, the underside of its top slab: it collides as that slab
+   only, so a ball short enough rolls under it between the legs,
+   while solid furniture (counters, island, deck, beds) keeps
+   bot 0 and stays a floor-to-top box. */
+function surf(kind,x1,x2,z1,z2,axis,y0,y1,bot){
   return { kind:kind, x1:x1, x2:x2, z1:z1, z2:z2, axis:axis, y0:y0, y1:y1,
+           bot:bot||0,
            guard:(kind==='ramp'||kind==='bridge'||
                   (kind==='flat' && y0>=0.5)) };
 }
@@ -1923,17 +2012,17 @@ var SURFACES = {
     surf('flat', -10.95,-0.45, -8.93,-7.71, 'x', 0.98,0.98),   /* north counter (worktop edge) */
     surf('flat', -11.99,-10.77, -4.95,0.55, 'z', 0.98,0.98),   /* west counter (worktop edge) */
     surf('flat', -6.2,-2.2, -4.02,-2.38, 'x', 1.015,1.015),    /* island */
-    surf('flat', 3.65,7.55, -0.22,1.82, 'x', 0.865,0.865),     /* dining table */
+    surf('flat', 3.65,7.55, -0.22,1.82, 'x', 0.865,0.865, 0.715), /* dining table */
     surf('flat', 4.0,8.4, 8.0,8.9, 'x', 1.135,1.135),          /* sideboard */
-    surf('flat', -5.86,-5.14, -2.21,-1.49, 'x', 0.78,0.78),    /* stools */
-    surf('flat', -4.56,-3.84, -2.21,-1.49, 'x', 0.78,0.78),
-    surf('flat', -3.26,-2.54, -2.21,-1.49, 'x', 0.78,0.78),
-    surf('flat', 4.09,4.71, -1.04,-0.46, 'x', 0.58,0.58),      /* dining chairs */
-    surf('flat', 6.49,7.11, -1.04,-0.46, 'x', 0.58,0.58),
-    surf('flat', 4.09,4.71, 2.06,2.64, 'x', 0.58,0.58),
-    surf('flat', 6.49,7.11, 2.06,2.64, 'x', 0.58,0.58),
-    surf('flat', 2.86,3.44, 0.49,1.11, 'x', 0.58,0.58),
-    surf('flat', 7.76,8.34, 0.49,1.11, 'x', 0.58,0.58),
+    surf('flat', -5.86,-5.14, -2.21,-1.49, 'x', 0.78,0.78, 0.665),    /* stools */
+    surf('flat', -4.56,-3.84, -2.21,-1.49, 'x', 0.78,0.78, 0.665),
+    surf('flat', -3.26,-2.54, -2.21,-1.49, 'x', 0.78,0.78, 0.665),
+    surf('flat', 4.09,4.71, -1.04,-0.46, 'x', 0.58,0.58, 0.425),      /* dining chairs */
+    surf('flat', 6.49,7.11, -1.04,-0.46, 'x', 0.58,0.58, 0.425),
+    surf('flat', 4.09,4.71, 2.06,2.64, 'x', 0.58,0.58, 0.425),
+    surf('flat', 6.49,7.11, 2.06,2.64, 'x', 0.58,0.58, 0.425),
+    surf('flat', 2.86,3.44, 0.49,1.11, 'x', 0.58,0.58, 0.425),
+    surf('flat', 7.76,8.34, 0.49,1.11, 'x', 0.58,0.58, 0.425),
     surf('ramp', -2.2,0.0, -3.8,-2.6, 'x', 1.015,0),           /* up the island */
     surf('bridge', -4.75,-3.65, -7.71,-4.02, 'z', 0.98,1.015), /* island <-> counter */
     surf('bridge', -10.77,-6.2, -3.75,-2.65, 'x', 0.98,1.015), /* west counter <-> island */
@@ -1942,19 +2031,19 @@ var SURFACES = {
     surf('ramp', 5.05,6.15, -2.4,-0.22, 'z', 0,0.865),         /* up the dining table */
     surf('bridge', 5.1,6.1, 1.82,8.0, 'z', 0.865,1.135),       /* dining <-> sideboard */
     surf('ramp', 1.8,4.0, 8.0,8.9, 'x', 0,1.135),              /* up the sideboard */
-    surf('flat', -6.5,-3.9, 3.95,5.25, 'x', 0.95,0.95),        /* butcher-block cart */
+    surf('flat', -6.5,-3.9, 3.95,5.25, 'x', 0.95,0.95, 0.24),  /* butcher-block cart (low shelf underside) */
     surf('ramp', -8.6,-6.5, 4.25,4.95, 'x', 0,0.95),           /* up the cart */
     surf('flat', 2.3,6.9, -8.82,-7.92, 'x', 0.48,0.48),        /* window seat */
     surf('ramp', 3.9,5.3, -7.92,-6.72, 'z', 0.48,0)            /* up the window seat */
   ],
   garden: [
     surf('flat', -7.05,5.25, -9.05,-7.08, 'x', 0.6,0.6),        /* porch deck (incl. fascia trim) */
-    surf('flat', 3.3,5.9, -4.85,-3.55, 'x', 0.9,0.9),          /* picnic table */
-    surf('flat', 3.5,5.7, -5.35,-4.95, 'x', 0.5,0.5),          /* picnic benches */
-    surf('flat', 3.5,5.7, -3.45,-3.05, 'x', 0.5,0.5),
-    surf('flat', -7.9,-5.7, 2.89,3.38, 'x', 0.68,0.68),       /* garden bench */
+    surf('flat', 3.3,5.9, -4.85,-3.55, 'x', 0.9,0.9, 0.78),    /* picnic table */
+    surf('flat', 3.5,5.7, -5.35,-4.95, 'x', 0.5,0.5, 0.40),    /* picnic benches */
+    surf('flat', 3.5,5.7, -3.45,-3.05, 'x', 0.5,0.5, 0.40),
+    surf('flat', -7.9,-5.7, 2.89,3.38, 'x', 0.68,0.68, 0.56),  /* garden bench */
     surf('flat', -10.1,-8.9, 2.6,3.8, 'x', 0.8,0.8),           /* woodpile */
-    surf('flat', 8.15,9.05, -6.05,-4.35, 'x', 0.39,0.39),      /* sled */
+    surf('flat', 8.15,9.05, -6.05,-4.35, 'x', 0.39,0.39, 0.29), /* sled */
     surf('ramp', -3.3,-1.9, -7.08,-5.0, 'z', 0.6,0),           /* down from the deck */
     surf('bridge', 4.05,5.15, -7.08,-4.85, 'z', 0.6,0.9),      /* deck <-> picnic table */
     surf('ramp', 5.9,8.0, -4.75,-3.65, 'x', 0.9,0),            /* picnic table east end */
@@ -1970,7 +2059,7 @@ var SURFACES = {
     surf('flat', 10.73,11.98, -2.7,3.7, 'z', 1.05,1.05),       /* east bench */
     surf('flat', -11.98,-10.7, -8.78,-7.53, 'x', 1.05,1.05),   /* corner platforms */
     surf('flat', 10.3,11.98, -8.78,-7.53, 'x', 1.05,1.05),
-    surf('flat', -4.2,-0.2, 1.2,3.2, 'x', 0.9,0.9),            /* central work table */
+    surf('flat', -4.2,-0.2, 1.2,3.2, 'x', 0.9,0.9, 0.76),      /* central work table */
     surf('flat', 5.95,9.65, 7.21,7.99, 'x', 0.19,0.19),         /* fireplace hearth slab */
     surf('bridge', -2.1,2.9, -8.7,-7.6, 'x', 1.05,1.05),       /* across the round window */
     surf('bridge', -11.9,-10.8, -7.53,-5.3, 'z', 1.05,1.05),   /* west corner link */
@@ -2213,12 +2302,12 @@ function buildKitchenArena(){
   stage1.add(kitchenGroup);
   var floor = new THREE.Mesh(
     new THREE.PlaneGeometry(AX*2+7, AZ*2+7),
-    new THREE.MeshStandardMaterial({ map:floorTex, roughness:0.85 }));
+    new THREE.MeshLambertMaterial({ map:floorTex }));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true;
   kitchenGroup.add(floor);
 
   var rug = new THREE.Mesh(new THREE.CircleGeometry(3.35, 36),
-    new THREE.MeshStandardMaterial({ map:rugTex, roughness:0.95 }));
+    new THREE.MeshLambertMaterial({ map:rugTex }));
   rug.rotation.x = -Math.PI/2; rug.position.set(5.6,0.02,0.8);
   rug.scale.set(1.28,0.85,1); rug.receiveShadow = true;
   kitchenGroup.add(rug);
@@ -2325,7 +2414,8 @@ function buildKitchenArena(){
     isl.cyl(0.42,0.42,0.11,0xd97b29,x,0.72,-1.85,0,0,0,13);
     isl.cyl(0.07,0.07,0.68,0x7a4a21,x,0.34,-1.85,0,0,0,8);
     isl.cyl(0.3,0.34,0.06,0x7a4a21,x,0.03,-1.85,0,0,0,11);
-    addObstacle(x,-1.85,0.46,0.78,true);
+    addObstacle(x,-1.85,0.46,0.78,true).under = 0.665;
+    addObstacle(x,-1.85,0.08,0.68).noClimb = true;   /* stool post */
   });
   kitchenGroup.add(meshFrom(isl));
   obstacleRow(-5.9,-3.2,-2.5,-3.2,0.82,1.15,1.015,true);
@@ -2338,7 +2428,7 @@ function buildKitchenArena(){
     din.cyl(0.09,0.11,0.74,0x7a4a21,p[0],0.37,p[1],0,0,0,8);
     /* leg collider: the tabletop rect alone lets the sphere clip
        the leg when rounding the table corner diagonally */
-    addObstacle(p[0],p[1],0.11,0.74);
+    addObstacle(p[0],p[1],0.11,0.74).noClimb = true;
   });
   /* wreath + candle at the east end: collectible items (DECOR_PROPS),
      clear of the ramp and bridge landings */
@@ -2357,19 +2447,19 @@ function buildKitchenArena(){
     [[-0.26,-0.24],[0.26,-0.24],[-0.26,0.24],[0.26,0.24]].forEach(function(p){
       var l=off(p[0],p[1]);
       din.cyl(0.04,0.05,0.47,0x7a4a21,l[0],0.24,l[1],0,0,0,7);
-      addObstacle(l[0],l[1],0.05,0.47);   /* chair leg collider */
+      addObstacle(l[0],l[1],0.05,0.47).noClimb = true;   /* chair leg collider */
     });
-    addObstacle(x,z,0.44,0.58,true);
+    addObstacle(x,z,0.44,0.58,true).under = 0.425;
     if (Math.abs(Math.sin(ry))<0.5)
-      addSolid(back[0]-0.31,back[0]+0.31,back[1]-0.05,back[1]+0.05,1.26);
+      addSolid(back[0]-0.31,back[0]+0.31,back[1]-0.05,back[1]+0.05,1.26,0.54);
     else
-      addSolid(back[0]-0.05,back[0]+0.05,back[1]-0.31,back[1]+0.31,1.26);
+      addSolid(back[0]-0.05,back[0]+0.05,back[1]-0.31,back[1]+0.31,1.26,0.54);
   }
   addChair(4.4,-0.75,0); addChair(6.8,-0.75,0);
   addChair(4.4,2.35,Math.PI); addChair(6.8,2.35,Math.PI);
   addChair(3.15,0.8,Math.PI/2); addChair(8.05,0.8,-Math.PI/2);
   kitchenGroup.add(meshFrom(din));
-  obstacleRow(4.0,0.8,7.2,0.8,1.08,1.1,0.865,true);
+  obstacleRow(4.0,0.8,7.2,0.8,1.08,1.1,0.865,true,0.715);
 
   /* ---- sideboard, floor lamp, big plant ---- */
   var side = new Builder();
@@ -2442,6 +2532,7 @@ function buildKitchenArena(){
   [[-6.35,4.1],[-4.05,4.1],[-6.35,5.1],[-4.05,5.1]].forEach(function(p){
     big.box(0.16,0.8,0.16,0x7a4a21,p[0],0.4,p[1]);
     big.cyl(0.11,0.11,0.07,0x2b2d42,p[0],0.11,p[1],0,0,Math.PI/2,10);
+    addObstacle(p[0],p[1],0.11,0.8).noClimb = true;   /* cart leg collider */
   });
   big.box(2.3,0.08,1.0,0x96622f,-5.2,0.28,4.6);          /* low shelf */
   big.cyl(0.34,0.28,0.42,0x3e92cc,-5.9,0.53,4.6,0,0,0,11); /* stock pot */
@@ -2450,7 +2541,7 @@ function buildKitchenArena(){
   big.box(2.6,0.07,0.07,0xd9a441,-5.2,0.72,5.28);          /* towel rail */
   big.box(0.5,0.55,0.04,0xe2453c,-4.55,0.44,5.3);
   big.box(0.5,0.12,0.045,0xfff3e0,-4.55,0.60,5.3);
-  obstacleRow(-6.2,4.6,-4.2,4.6,0.72,1.0,0.95,true);
+  obstacleRow(-6.2,4.6,-4.2,4.6,0.72,1.0,0.95,true,0.24);
   /* window seat under the north window (SURFACES flat + ramp) */
   big.box(4.6,0.40,0.9,0x5d8a72,4.6,0.20,-8.37);
   for (var wI=0;wI<4;wI++)
@@ -2568,7 +2659,7 @@ function buildGardenArena(){
   stage1.add(g);
 
   var ground = new THREE.Mesh(new THREE.PlaneGeometry(AX*2+9, AZ*2+9),
-    new THREE.MeshStandardMaterial({ map:snowTex, roughness:0.95 }));
+    new THREE.MeshLambertMaterial({ map:snowTex }));
   ground.rotation.x = -Math.PI/2; ground.receiveShadow = true;
   g.add(ground);
 
@@ -2675,17 +2766,19 @@ function buildGardenArena(){
   b.box(2.0,0.04,0.5,0xffffff,-6.8,0.665,3.2);   /* snow, flush with seat top */
   [-7.7,-5.9].forEach(function(x){
     b.box(0.14,0.62,0.56,0x2b2d42,x,0.31,3.2);
-    addSolid(x-0.07,x+0.07,2.92,3.48,0.62);   /* bench leg panel collider */
+    addSolid(x-0.07,x+0.07,2.92,3.48,0.62).noClimb = true;   /* bench leg panel */
   });
-  obstacleRow(-7.6,3.25,-6.0,3.25,0.48,0.8,0.68,true);
-  addSolid(-7.9,-5.7,3.46,3.58,1.3);                  /* bench back */
+  obstacleRow(-7.6,3.25,-6.0,3.25,0.48,0.8,0.68,true,0.56);
+  addSolid(-7.9,-5.7,3.46,3.58,1.3,0.8);              /* bench back (panel bottom 0.8) */
   /* bird feeder: a collectible birdhouse item (DECOR_PROPS) */
   /* sled waiting by the pines, aligned with its surface rect + ramp */
   b.box(0.9,0.1,1.7,0xe2453c,8.6,0.34,-5.2);
   b.box(0.1,0.12,1.8,0x96622f,8.28,0.12,-5.2);
   b.box(0.1,0.12,1.8,0x96622f,8.92,0.12,-5.2);
   b.box(0.7,0.08,1.3,0xffffff,8.6,0.355,-5.2);   /* snow, flush with sled top */
-  addObstacle(8.6,-5.2,0.75,0.45,true);
+  addObstacle(8.6,-5.2,0.75,0.45,true).under = 0.29;
+  addSolid(8.23,8.33,-6.1,-4.3,0.18).noClimb = true;   /* sled runners */
+  addSolid(8.87,8.97,-6.1,-4.3,0.18).noClimb = true;
   /* porch deck along the house, with a snowy trim */
   b.box(12.2,0.6,1.8,0x96622f,-0.9,0.3,-8.1);
   b.box(12.3,0.09,1.9,0xb57e4e,-0.9,0.555,-8.1);
@@ -2706,16 +2799,16 @@ function buildGardenArena(){
     b.box(0.16,0.84,1.5,0x7a4a21,x,0.42,-4.2,0,0,x<4.6?0.22:-0.22);
     /* A-frame leg panel collider: the slanted panel pokes past the
        tabletop rect at both ends, so the rect alone clips it */
-    addSolid(x-0.17,x+0.17,-4.95,-3.45,0.84);
+    addSolid(x-0.17,x+0.17,-4.95,-3.45,0.84).noClimb = true;
   });
   b.box(2.2,0.1,0.4,0xb57e4e,4.6,0.45,-5.15);
   b.box(2.2,0.1,0.4,0xb57e4e,4.6,0.45,-3.25);
   b.box(2.0,0.03,0.32,0xffffff,4.6,0.49,-5.15);
   b.box(2.0,0.03,0.32,0xffffff,4.6,0.49,-3.25);
   /* picnic fruit bowl: a collectible item (DECOR_PROPS) */
-  obstacleRow(3.7,-4.2,5.5,-4.2,0.75,0.9,0.9,true);
-  obstacleRow(3.7,-5.15,5.5,-5.15,0.35,0.9,0.5,true);
-  obstacleRow(3.7,-3.25,5.5,-3.25,0.35,0.9,0.5,true);
+  obstacleRow(3.7,-4.2,5.5,-4.2,0.75,0.9,0.9,true,0.78);
+  obstacleRow(3.7,-5.15,5.5,-5.15,0.35,0.9,0.5,true,0.40);
+  obstacleRow(3.7,-3.25,5.5,-3.25,0.35,0.9,0.5,true,0.40);
   [-8.5,-5.6,1.2,4.6,8.2].forEach(function(x){
     addSolid(x-0.95,x+0.95,-9.04,-8.64,1.41,1.23);   /* window sills */
   });
@@ -2942,11 +3035,11 @@ function buildWorkshopArena(){
   stage1.add(g);
 
   var floor = new THREE.Mesh(new THREE.PlaneGeometry(AX*2+7, AZ*2+7),
-    new THREE.MeshStandardMaterial({ map:floorTex, roughness:0.85 }));
+    new THREE.MeshLambertMaterial({ map:floorTex }));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true;
   g.add(floor);
   var rug = new THREE.Mesh(new THREE.CircleGeometry(3.6, 36),
-    new THREE.MeshStandardMaterial({ map:rugTex, roughness:0.95 }));
+    new THREE.MeshLambertMaterial({ map:rugTex }));
   rug.rotation.x = -Math.PI/2; rug.position.set(-2.2,0.02,2.2);
   rug.scale.set(1.3,0.9,1); rug.receiveShadow = true;
   g.add(rug);
@@ -3074,11 +3167,11 @@ function buildWorkshopArena(){
   b.box(3.95,0.012,1.95,0xa52a24,-2.2,0.898,2.2);   /* cloth, flush with the top */
   [[-4.0,1.45],[-0.4,1.45],[-4.0,2.95],[-0.4,2.95]].forEach(function(p){
     b.cyl(0.09,0.11,0.8,0x7a4a21,p[0],0.4,p[1],0,0,0,8);
-    addObstacle(p[0],p[1],0.11,0.8);   /* table leg collider */
+    addObstacle(p[0],p[1],0.11,0.8).noClimb = true;   /* table leg collider */
   });
   /* toys in progress on the table (cone clear of the ramp landing):
      collectible items (DECOR_PROPS) */
-  obstacleRow(-3.7,2.2,-0.7,2.2,0.88,1.0,0.9,true);
+  obstacleRow(-3.7,2.2,-0.7,2.2,0.88,1.0,0.9,true,0.76);
   /* hearth slab in front of the fireplace */
   b.box(3.6,0.18,0.7,0x8d99ae,7.8,0.09,7.6);
   b.box(3.7,0.05,0.78,0xb9c4cc,7.8,0.165,7.6);
@@ -3383,7 +3476,52 @@ var ballCore = new THREE.Mesh(
   new THREE.MeshStandardMaterial({ map:ballTex, roughness:0.45 }));
 ballCore.castShadow = true;
 ballSpin.add(ballCore);
-var attached = [];   /* {mesh, dir:Vector3, baseScale, pop} */
+var attached = [];   /* {dir:Vector3, quat:Quaternion, baseScale, pop, group, index} */
+/* Things stuck to the ball used to be one THREE.Mesh each — up to
+   GOAL (120) extra draw calls by the end of a level, on top of the
+   field, and every one of them rides along through every zoom-out.
+   Now they are one InstancedMesh per (type, colour) group, so a
+   full ball costs a handful of draw calls however much it carries.
+   Each entry keeps its own stick quaternion and pop timer; its
+   matrix is rewritten only when it pops or the ball grows. */
+var attachedGroups = {};
+var _attM4 = new THREE.Matrix4(), _attPos = new THREE.Vector3(),
+    _attScl = new THREE.Vector3(), _attUp = new THREE.Vector3(0,1,0),
+    _attWorld = new THREE.Vector3(), _attInv = new THREE.Quaternion();
+function attachedGroupFor(type, color){
+  var key = type.id + ':' + color;
+  var g = attachedGroups[key];
+  if (!g){
+    var mesh = new THREE.InstancedMesh(
+      itemGeometry(type, color), vertexMat, GOAL);
+    mesh.frustumCulled = false;   /* instances ring the ball */
+    mesh.count = 0;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    ballSpin.add(mesh);
+    g = { mesh:mesh, list:[] };
+    attachedGroups[key] = g;
+  }
+  return g;
+}
+function writeAttached(a){
+  var R = ballD/2;
+  var s = a.pop > 0 ? a.baseScale * (1 + Math.sin(a.pop*Math.PI)*0.22)
+                    : a.baseScale;
+  _attPos.copy(a.dir).multiplyScalar(R*0.90);
+  _attScl.setScalar(s);
+  _attM4.compose(_attPos, a.quat, _attScl);
+  a.group.mesh.setMatrixAt(a.index, _attM4);
+  a.group.mesh.instanceMatrix.needsUpdate = true;
+}
+function clearAttached(){
+  Object.keys(attachedGroups).forEach(function(key){
+    var g = attachedGroups[key];
+    ballSpin.remove(g.mesh);
+    g.mesh.dispose();   /* instance buffers only; geometry is shared */
+  });
+  attachedGroups = {};
+  attached = [];
+}
 
 /* gold ring marking the nearest thing you can roll up */
 var ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 28),
@@ -3497,9 +3635,42 @@ var glitterCanvas = document.getElementById('glitterCanvas');
 var glitterCtx = glitterCanvas.getContext('2d');
 var glitter = { active:false, t:0, dur:1.6, parts:[] };
 function sizeGlitter(){
-  var dpr = Math.min(window.devicePixelRatio||1, 2);
-  glitterCanvas.width = Math.round(window.innerWidth*dpr);
-  glitterCanvas.height = Math.round(window.innerHeight*dpr);
+  /* backing store at CSS pixels, not device pixels: the glitter is
+     soft sparkles over a moving scene, and a 2x backing store
+     quadruples the 2D canvas fill + composite cost every frame of
+     the zoom-out — the exact window that was stuttering. CSS size
+     still covers the screen. */
+  glitterCanvas.width = Math.round(window.innerWidth);
+  glitterCanvas.height = Math.round(window.innerHeight);
+}
+/* pre-rendered glitter sprites: stamping a bitmap is far cheaper
+   than rebuilding a star path and filling it for every particle
+   every frame (240 save/translate/rotate/path/fill sequences). */
+var glitterSprites = null;
+function makeGlitterSprites(){
+  if (glitterSprites) return glitterSprites;
+  function sprite(draw){
+    var c = document.createElement('canvas');
+    c.width = c.height = 64;
+    var g = c.getContext('2d');
+    g.translate(32, 32);
+    draw(g);
+    return c;
+  }
+  glitterSprites = {
+    star: sprite(function(g){
+      g.beginPath();
+      g.moveTo(0,-30); g.lineTo(7,-7); g.lineTo(30,0);
+      g.lineTo(7,7); g.lineTo(0,30); g.lineTo(-7,7);
+      g.lineTo(-30,0); g.lineTo(-7,-7);
+      g.closePath(); g.fillStyle = '#fff'; g.fill();
+    }),
+    dot: sprite(function(g){
+      g.beginPath(); g.arc(0,0,13,0,Math.PI*2);
+      g.fillStyle = '#fff'; g.fill();
+    })
+  };
+  return glitterSprites;
 }
 sizeGlitter();
 function startGlitter(dur){
@@ -3508,7 +3679,8 @@ function startGlitter(dur){
   glitter.dur = dur;
   glitter.parts = [];
   var cols = ['#ffd23f','#fff3d6','#ffffff','#ffd68c','#ff8a7a','#8dff9a','#6ec6ff'];
-  var n = reducedMotion ? 80 : 240;
+  var n = reducedMotion ? 60 : 150;   /* was 240: same shower, fewer
+    stamps — the zoom-out window is the heaviest moment in the game */
   var w = glitterCanvas.width, h = glitterCanvas.height;
   for (var i=0;i<n;i++){
     var a = Math.random()*Math.PI*2;
@@ -3544,6 +3716,7 @@ function updateGlitter(dt){
   glitterFlash.style.opacity = (0.6*env).toFixed(3);
   var g = glitterCtx;
   g.clearRect(0,0,w,h);
+  makeGlitterSprites();
   for (var i=0;i<glitter.parts.length;i++){
     var q = glitter.parts[i];
     /* drift outward, accelerating — the world zooming away under them */
@@ -3558,23 +3731,42 @@ function updateGlitter(dt){
     }
     var tw = 0.45 + 0.55*Math.abs(Math.sin(q.phase + glitter.t*q.tw));
     var s = q.size * (0.55 + 0.65*tw) * (0.6 + 0.55*env);
-    g.save();
-    g.translate(q.x, q.y);
-    g.rotate(q.rot);
+    /* stamp the pre-rendered sprite, tinted per particle (see
+       tintSprite cache below) — one drawImage instead of a
+       path build + fill per particle per frame */
     g.globalAlpha = clamp(env*tw, 0, 1);
-    g.fillStyle = q.col;
+    var spr = glitterSprites[q.star ? 'star' : 'dot'];
+    var tinted = tintSprite(spr, q.col);
     if (q.star){
-      g.beginPath();
-      g.moveTo(0,-s); g.lineTo(s*0.24,-s*0.24); g.lineTo(s,0);
-      g.lineTo(s*0.24,s*0.24); g.lineTo(0,s); g.lineTo(-s*0.24,s*0.24);
-      g.lineTo(-s,0); g.lineTo(-s*0.24,-s*0.24);
-      g.closePath(); g.fill();
+      g.save();
+      g.translate(q.x, q.y);
+      g.rotate(q.rot);
+      g.drawImage(tinted, -s, -s, s*2, s*2);
+      g.restore();
     } else {
-      g.beginPath(); g.arc(0,0,s*0.42,0,Math.PI*2); g.fill();
+      /* dot sprite's circle is 13/32 of its half-width, so draw
+         at ~2.07s to land the same 0.42s radius as the old arc */
+      g.drawImage(tinted, q.x - s*1.03, q.y - s*1.03, s*2.07, s*2.07);
     }
-    g.restore();
   }
   g.globalAlpha = 1;
+}
+/* tinted-sprite cache: one 64x64 tinted copy per (sprite, colour) so
+   the per-frame work is a single drawImage per particle */
+var _tintCache = {};
+function tintSprite(spr, col){
+  var key = (spr === glitterSprites.star ? 's' : 'd') + col;
+  var c = _tintCache[key];
+  if (c) return c;
+  c = document.createElement('canvas');
+  c.width = c.height = 64;
+  var g = c.getContext('2d');
+  g.drawImage(spr, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = col;
+  g.fillRect(0, 0, 64, 64);
+  _tintCache[key] = c;
+  return c;
 }
 
 /* start the re-scaling zoom-out: glitter everywhere, camera pulls back
@@ -3619,7 +3811,9 @@ function cancelRescale(){
    marker lying on the surface just ahead of the ball, pointing
    along the velocity — no arrow head, just the banded strip whose
    tip itself is V-shaped (a symmetric point within the strip's
-   own width). It is a flat decal a centimetre off the floor,
+   own width). It is a flat decal floating just off the floor —
+   high enough to clear the rug and pond decals that lie at
+   y=0.02, so the strip always draws on top of the carpet —
    never a standing board: it lengthens a little with speed,
    pitches to lie on ramps and bridges, fades out when the ball
    stops, and shortens as needed so the whole strip, tip
@@ -3743,8 +3937,10 @@ function updateDirArrow(dt){
      rise or the strip sinks into it. */
   var groundY = ballGrounded ? ballGroundY
                              : Math.min(ballGroundY, ballPos.y - R);
+  /* lift 0.03 (bands land at 0.032–0.038): above the y=0.02 rug/pond
+     decals, so the strip is never swallowed by the carpet */
   grp.position.set(ballPos.x + dirX*R*1.25,
-                   groundY + 0.012 + Math.max(0, Math.tan(pitch))*R*1.25,
+                   groundY + 0.03 + Math.max(0, Math.tan(pitch))*R*1.25,
                    ballPos.z + dirZ*R*1.25);
   grp.rotation.y = dirArrow.yaw;
   grp.rotation.x = -pitch;
@@ -3888,10 +4084,13 @@ function burst(x,y,z,hex,count,speed,up,dim,lifeScale){
     p.r=_burstCol.r; p.g=_burstCol.g; p.b=_burstCol.b;
   }
 }
+var pDirty = true;   /* particle buffers start un-uploaded */
 function updateParticles(dt){
+  var anyAlive = false;
   for (var j=0;j<PMAX;j++){
     var q=particles[j];
     if (q.alive){
+      anyAlive = true;
       q.life+=dt;
       if (q.life>=q.max){ q.alive=false; }
       else {
@@ -3905,6 +4104,11 @@ function updateParticles(dt){
       pCol[j*3]=q.r*f; pCol[j*3+1]=q.g*f; pCol[j*3+2]=q.b*f;
     } else { pPos[j*3+1]=-50; pCol[j*3]=pCol[j*3+1]=pCol[j*3+2]=0; }
   }
+  /* the old code re-uploaded both 600-particle buffers every frame
+     even when nothing was alive — one final upload zeroes the
+     buffers, then uploads stop until the next burst */
+  if (!anyAlive && !pDirty) return;
+  pDirty = anyAlive;
   pGeo.attributes.position.needsUpdate = true;
   pGeo.attributes.color.needsUpdate = true;
 }
@@ -4002,6 +4206,93 @@ function writeInstance(it){
     it.glowMesh.setMatrixAt(it.instIndex, _m4);
     it.glowMesh.instanceMatrix.needsUpdate = true;
   }
+  writeBlob(it);
+}
+
+/* ---- fake blob shadows under field items ----
+   Real shadow casting is size-gated (only bigger things cast, garlands
+   never), which left most of the field shadowless and floating. Every
+   item instead gets a soft radial-gradient ellipse on the surface
+   under it, sized and turned to the type's measured footprint PLUS a
+   share of its height: the sun is angled (14,22,10), so a real shadow
+   is the item's silhouette projected sideways, not its base outline —
+   a wreath or gingerbread person standing upright has a sliver of a
+   footprint (footZ ~0.3) but casts a patch about as wide as it is
+   tall, and a footprint-only blob hid behind the item itself. The
+   ellipse centre also shifts a little away from the sun, the way the
+   real cast shadows fall, so the dark patch peeks out from under the
+   item instead of being covered by it. Items that DO cast a real
+   shadow get the same ellipse at under half strength (a second
+   InstancedMesh, one extra draw call) so blob + real shadow don't
+   double-darken into a hole; non-casters and garlands get it full
+   strength. A blob is rewritten only when its item actually moves or
+   vanishes, so the static field costs nothing per frame and garland
+   spin (rotation only, near-round footprint) never re-uploads the
+   buffer. The 0.025 lift clears the y=0.02 rug/pond decals, so blobs
+   draw on top of the carpet; render order 1 keeps them under the
+   target ring and direction strip. */
+var blobMesh = null, blobMeshCast = null;
+var blobGeo = new THREE.PlaneGeometry(1, 1);
+blobGeo.rotateX(-Math.PI/2);   /* lie flat; instance yaw orients it */
+var blobTex = (function(){
+  var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  var ctx = cv.getContext('2d');
+  /* darker and sustained much further out than the ball's contact
+     gradient: at item scale the old core (0.34 alpha, gone by 75% of
+     the radius, under a 0.85 material opacity) was a few faint pixels
+     on the wood floor and read as no shadow at all */
+  var grad = ctx.createRadialGradient(64,64,0, 64,64,64);
+  grad.addColorStop(0,    'rgba(0,0,0,0.42)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.35)');
+  grad.addColorStop(0.8,  'rgba(0,0,0,0.14)');
+  grad.addColorStop(1,    'rgba(0,0,0,0)');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,128,128);
+  return new THREE.CanvasTexture(cv);
+})();
+var blobMat = new THREE.MeshBasicMaterial({
+  map:blobTex, transparent:true, depthWrite:false });
+var blobMatCast = new THREE.MeshBasicMaterial({
+  map:blobTex, transparent:true, opacity:0.45, depthWrite:false });
+function writeBlob(it){
+  var mesh = it.cast ? blobMeshCast : blobMesh;
+  if (!mesh || it.blobIndex === undefined) return;
+  var gone = it.taken || it.gone;
+  /* while tumbling off a top, keep the blob on the surface it fell
+     from rather than glued under the falling item */
+  var by = (it.vy < 0 && it._blobY !== undefined)
+             ? it._blobY : (it.y||0) + 0.025;
+  if (it._bx === it.x && it._bz === it.z && it._by === by &&
+      it._bgone === gone) return;
+  it._bx = it.x; it._bz = it.z; it._by = by; it._bgone = gone;
+  it._blobY = by;
+  if (gone){
+    _ipos.set(it.x, by, it.z);
+    _iquat.identity();
+    _iscl.set(0, 0, 0);
+  } else {
+    var sh = typeShape(it.type);
+    var cosR = Math.cos(it.rotY), sinR = Math.sin(it.rotY);
+    var cx = (sh.footCX*cosR + sh.footCZ*sinR) * it.size;
+    var cz = (-sh.footCX*sinR + sh.footCZ*cosR) * it.size;
+    /* shift away from the sun (at 14,22,10) by a share of the height,
+       matching where a real cast shadow lands */
+    cx -= sh.footH * it.size * 0.14;
+    cz -= sh.footH * it.size * 0.10;
+    _ipos.set(it.x + cx, by, it.z + cz);
+    _ieuler.set(0, it.rotY, 0);
+    _iquat.setFromEuler(_ieuler);
+    /* strong part of the gradient (inside ~55% of the radius, so
+       ~55% of the ellipse's width) works out to about the item's own
+       width once the height share is in: a bauble's patch is its
+       diameter, a wreath's is its width and half its height deep, a
+       pencil's stays a long thin streak. The rest feathers out. */
+    var pad = sh.footH * 0.42;
+    _iscl.set((sh.footX + pad)*it.size*1.28 + 0.012, 1,
+              (sh.footZ + pad)*it.size*1.28 + 0.012);
+  }
+  _m4.compose(_ipos, _iquat, _iscl);
+  mesh.setMatrixAt(it.blobIndex, _m4);
+  mesh.instanceMatrix.needsUpdate = true;
 }
 
 /* ---- decor props: everything item-like can be rolled up eventually ----
@@ -4115,7 +4406,10 @@ var PATTERN_DEFS = {
   kitchen: [
     { k:'domino', x:-7.4, z:1.7,  y:0,     r:1,    a:0.5,  t:['block'],            n:14 },
     { k:'circle', x:0.8,  z:5.6,  y:0,     r:1.1,  a:0,    t:['bauble'],           n:16 },
-    { k:'spiral', x:5.2,  z:-4.6, y:0,     r:1.25, a:0,    t:['candycane','lights'],n:18 },
+    /* garland types are thinned to 1-in-10 slots here (was every
+       other): with the scatter weight cut, pattern garlands also
+       land at ~20% of before. See the garland catalog note. */
+    { k:'spiral', x:5.2,  z:-4.6, y:0,     r:1.25, a:0,    t:['candycane','candycane','candycane','candycane','lights','candycane','candycane','candycane','candycane','candycane'],n:18 },
     { k:'zigzag', x:-3.4, z:7.0,  y:0,     r:1,    a:0.1,  t:['cookie'],           n:14 },
     { k:'heart',  x:9.7,  z:-1.7, y:0,     r:0.95, a:0,    t:['gingerbread'],      n:16 },
     { k:'grid',   x:0.6,  z:-5.2, y:0,     r:1,    a:0.3,  t:['sugarcube','grape'],n:16 },
@@ -4132,7 +4426,7 @@ var PATTERN_DEFS = {
     { k:'circle',    x:5.8,  z:2.6,  y:0,    r:1.65, a:0,    t:['snowball'],        n:16 },
     { k:'tree',      x:-0.4, z:5.9,  y:0,    r:1,    a:0,    t:['pinecone'],        n:17 },
     { k:'domino',    x:-1.15,z:1.6,  y:0,    r:1,    a:Math.PI/2, t:['mitten'],     n:14 },
-    { k:'spiral',    x:1.3,  z:-0.7, y:0,    r:1.2,  a:0,    t:['tinsel','star'],   n:18 },
+    { k:'spiral',    x:1.3,  z:-0.7, y:0,    r:1.2,  a:0,    t:['star','star','star','star','tinsel','star','star','star','star','star'],   n:18 },
     { k:'zigzag',    x:-6.7, z:5.55, y:0,    r:1,    a:0.05, t:['carrot'],          n:12 },
     { k:'rings',     x:7.55, z:-3.45,y:0,    r:0.8,  a:0,    t:['bauble'],          n:18 },
     { k:'heart',     x:8.85, z:0.9,  y:0,    r:0.8,  a:0,    t:['candycane'],       n:16 },
@@ -4147,7 +4441,8 @@ var PATTERN_DEFS = {
     { k:'circle', x:-3.8, z:-5.4, y:0,    r:1.05, a:0,    t:['marble'],               n:16 },
     { k:'spiral', x:3.9,  z:-5.2, y:0,    r:1.15, a:0,    t:['button','star'],        n:18 },
     { k:'zigzag', x:-6.2, z:4.55, y:0,    r:1,    a:0.1,  t:['pencil'],               n:14 },
-    { k:'star',   x:2.2,  z:-1.7, y:0,    r:1.1,  a:0.2,  t:['lights','tinsel'],      n:20 },
+    /* was all garlands; now 2-in-10, stars/baubles carry the shape */
+    { k:'star',   x:2.2,  z:-1.7, y:0,    r:1.1,  a:0.2,  t:['star','bauble','star','lights','bauble','star','bauble','tinsel','star','bauble'],      n:20 },
     { k:'grid',   x:9.7,  z:4.6,  y:0,    r:1,    a:0.15, t:['puzzlecube'],           n:12 },
     { k:'rings',  x:-4.6, z:7.7,  y:0,    r:0.9,  a:0,    t:['yoyo'],                 n:18 },
     { k:'wave',   x:0.1,  z:4.35, y:0,    r:1,    a:0,    t:['top'],                  n:12 },
@@ -4250,6 +4545,15 @@ function patternPoints(kind, n, spacing, scale){
   return pts;
 }
 
+/* Garland coils are placed at twice their slot size (Dec 23: 80%
+   fewer garlands on the level, the remaining 20% double size).
+   Applied at placement in both the pattern and scatter paths, so
+   effSize/longSize, placement gaps, blob shadows and roll-up
+   eligibility all see the doubled size — a coil simply becomes
+   rollable later, once the ball has grown past it. The anchored
+   decor-prop coil (one per biome) keeps its set-piece size. */
+var GARLAND_FIELD_SCALE = 2;
+
 /* ---- scatter the level's things ----
    Sizes form a ladder from MIN_ITEM_FRAC to MAX_ITEM_FRAC of the starting
    ball: nothing too small for the starting ball is placed, about a third
@@ -4265,6 +4569,10 @@ function spawnItems(){
     if (m.dispose) m.dispose();
   });
   instancedMeshes = [];
+  [blobMesh, blobMeshCast].forEach(function(m){
+    if (m){ stage1.remove(m); m.dispose(); }
+  });
+  blobMesh = blobMeshCast = null;
   items = [];
   itemGrid.clear();
   activeItems.clear();
@@ -4286,7 +4594,8 @@ function spawnItems(){
                 x:p[2], y:p[3], z:p[4], rotY:p[6]||0, rotX:0, rotZ:0,
                 taken:false, wobble:0, vx:0, vz:0, vy:0, spin:0,
                 pushCd:0, phase:rng()*Math.PI*2, cell:0,
-                instMesh:null, instIndex:0, cast:true, anchored:true };
+                instMesh:null, instIndex:0, cast:!pType.garland,
+                anchored:true };
     items.push(pit);
     gridInsert(pit);
   });
@@ -4450,12 +4759,13 @@ function spawnItems(){
         var pt = pts[i % pts.length];
         var x = def.x + pt[0]*cosA - pt[1]*sinA;
         var z = def.z + pt[0]*sinA + pt[1]*cosA;
-        var pSize = slot.size*1.25;   /* a touch bigger, so shapes read */
+        var type = typeById(def.t[i % def.t.length]);
+        var pSize = slot.size*1.25 *   /* a touch bigger, so shapes read */
+                    (type.garland ? GARLAND_FIELD_SCALE : 1);
         if (!patternPointOK(x,def.y,z,pSize)){
           scatterSlots.push(slot);   /* no clean spot: scatter it */
           return;
         }
-        var type = typeById(def.t[i % def.t.length]);
         var shape = typeShape(type);
         var effSize = pSize*shape.bulk;
         var longSize = pSize*shape.long;
@@ -4473,7 +4783,8 @@ function spawnItems(){
                    rotX:0, rotZ:0, taken:false, wobble:0, vx:0, vz:0, vy:0,
                    spin:0, pushCd:0, phase:rng()*Math.PI*2, cell:0,
                    instMesh:null, instIndex:0, pattern:true,
-                   cast: pSize >= Math.max(0.07, D0*0.35) };
+                   cast: !type.garland &&
+                         pSize >= Math.max(0.07, D0*0.35) };
         items.push(it);
         gridInsert(it);
       });
@@ -4481,7 +4792,7 @@ function spawnItems(){
   })();
   scatterSlots.forEach(function(slot){
     var type = pickType(slot.size, slot.unique);
-    var size = slot.size;
+    var size = slot.size * (type.garland ? GARLAND_FIELD_SCALE : 1);
     var shape = typeShape(type);
     var effSize = size * shape.bulk;    /* volume-equivalent size */
     var longSize = size * shape.long;   /* longest side */
@@ -4563,7 +4874,8 @@ function spawnItems(){
                x:best.x, y:best.y, z:best.z, rotY:rng()*Math.PI*2, rotX:0, rotZ:0,
                taken:false, wobble:0, vx:0, vz:0, vy:0, spin:0, pushCd:0,
                phase:rng()*Math.PI*2, cell:0, instMesh:null, instIndex:0,
-               cast: size >= Math.max(0.07, D0*0.35) };
+               cast: !type.garland &&
+                     size >= Math.max(0.07, D0*0.35) };
     items.push(it);
     gridInsert(it);
   });
@@ -4576,7 +4888,13 @@ function spawnItems(){
                  patternShare:patternPlaced/N };
 
   /* one InstancedMesh per kind+colour; only the bigger things cast shadows
-     (a marble's shadow is invisible, but hundreds of them cost a pass) */
+     (a marble's shadow is invisible, but hundreds of them cost a pass).
+     Garland coils never cast: they are heavy things (thousands of
+     triangles each, ~30 a level since the Dec 23 thinning), they sit
+     low and flat, and their shadow is a soft blob the contact shading
+     already implies — casting them was a large slice of the shadow
+     pass for almost no visible return. It also merges each garland
+     kind+colour into one instanced group instead of cast/no-cast two. */
   var groups = {};
   items.forEach(function(it){
     var key = it.type.id + ':' + it.color + ':' + (it.cast ? 's' : 'n');
@@ -4599,17 +4917,45 @@ function spawnItems(){
       it.instIndex = i; writeInstance(it);
     });
   });
+  /* one fake blob shadow per item, grounded on its surface; real
+     shadow casters get the weaker material (see writeBlob) */
+  var blobCounts = { cast:0, plain:0 };
+  items.forEach(function(it){
+    it.blobIndex = it.cast ? blobCounts.cast++ : blobCounts.plain++;
+  });
+  function makeBlobMesh(mat, count){
+    if (!count) return null;
+    var m = new THREE.InstancedMesh(blobGeo, mat, count);
+    m.frustumCulled = false;   /* instances span the whole arena */
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.renderOrder = 1;   /* over floor/rug, under ring and strip */
+    stage1.add(m);
+    return m;
+  }
+  blobMesh = makeBlobMesh(blobMat, blobCounts.plain);
+  blobMeshCast = makeBlobMesh(blobMatCast, blobCounts.cast);
+  items.forEach(function(it){
+    it._bx = undefined;   /* force the first blob write */
+    writeBlob(it);
+  });
   fieldGarlands = items.filter(function(it){ return it.type.garland; });
 }
 /* garland coils in the current field: they turn slowly in place
-   so their bulbs/sparkles/flags catch the light (see frame) */
+   so their bulbs/sparkles/flags catch the light (see frame).
+   There are ~30 of them on the big levels and each writeInstance
+   re-uploads its whole instanced buffer, so the turn runs at half
+   rate (double step, alternate frames) — at 0.45 rad/s nobody can
+   tell 30 Hz from 60, and the uploads halve. */
 var fieldGarlands = [];
+var garlandSpinParity = 0;
 function updateGarlandSpin(dt){
   if (reducedMotion || !stage1.visible) return;
+  garlandSpinParity ^= 1;
+  if (garlandSpinParity) return;
   for (var i=0;i<fieldGarlands.length;i++){
     var it = fieldGarlands[i];
     if (it.taken || it.gone || it.anchored) continue;
-    it.rotY += dt * 0.45;
+    it.rotY += dt * 2 * 0.45;
     writeInstance(it);
   }
 }
@@ -4683,8 +5029,7 @@ function resetBall(){
   ballVel.set(0,0,0);
   ballVy = 0; ballGroundY = 0; ballSupport = null; ballGrounded = true;
   ballSpin.quaternion.identity();
-  attached.forEach(function(a){ ballSpin.remove(a.mesh); });
-  attached = [];
+  clearAttached();
   ballCore.scale.setScalar(ballD/2);
   ballGroup.position.copy(ballPos);
 }
@@ -4781,6 +5126,12 @@ document.addEventListener('visibilitychange', function(){
   if (document.visibilityState === 'hidden' && saveTimer) writeProgress();
 });
 
+/* Pickup bursts can land many collects in one frame, and each one
+   used to rewrite every attached instance, re-scan the whole field
+   for tiny-item fades, and rebuild the HUD's innerHTML. All three
+   are now flags the frame loop flushes once, just before render —
+   the visible result is identical, a frame later at worst. */
+var attachedDirty = false, fadeDirty = false, hudDirty = false;
 function collectItem(it){
   it.taken = true;
   var newDexEntry = !dexSeen[it.type.id];
@@ -4793,27 +5144,33 @@ function collectItem(it){
   collected.push({ type:it.type, color:it.color, size:it.size,
                    effSize:effSizeOf(it), longSize:longSizeOf(it) });
 
-  /* stick it on the ball where it touched, in ball-local space */
-  var worldDir = new THREE.Vector3(
-    it.x-ballPos.x, (it.y + it.size*0.4) - ballPos.y + 0.25, it.z-ballPos.z).normalize();
-  var invQ = ballSpin.quaternion.clone().invert();
-  var localDir = worldDir.clone().applyQuaternion(invQ);
-  var mesh = new THREE.Mesh(itemGeometry(it.type, it.color), vertexMat);
+  /* stick it on the ball where it touched, in ball-local space —
+     one instance in its (type, colour) group, not a new Mesh */
+  _attWorld.set(it.x-ballPos.x, (it.y + it.size*0.4) - ballPos.y + 0.25,
+                it.z-ballPos.z).normalize();
+  _attInv.copy(ballSpin.quaternion).invert();
+  var localDir = new THREE.Vector3().copy(_attWorld).applyQuaternion(_attInv);
   /* unlit on the ball too — it lights up on the tree */
   var s = it.size*0.92;
-  mesh.scale.setScalar(s);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), localDir);
+  var quat = new THREE.Quaternion().setFromUnitVectors(_attUp, localDir);
   var spinQ = new THREE.Quaternion().setFromAxisAngle(localDir, rng()*Math.PI*2);
-  mesh.quaternion.premultiply(spinQ);
-  ballSpin.add(mesh);
-  attached.push({ mesh:mesh, dir:localDir, baseScale:s, pop:1 });
+  quat.premultiply(spinQ);
+  var grp = attachedGroupFor(it.type, it.color);
+  var entry = { dir:localDir, quat:quat, baseScale:s, pop:1,
+                group:grp, index:grp.list.length };
+  grp.list.push(entry);
+  grp.mesh.count = grp.list.length;
+  attached.push(entry);
+  writeAttached(entry);
 
   /* grow by the thing's actual volume (its effective size cubed),
      so a big flat phone adds no more ball than a small solid thing
      of the same volume. Alpha is recalibrated for effective sizes
-     (mean bulk^3 across the catalog is ~0.63, so 450/0.63 ~ 700)
-     to keep the old end-of-level ball size, roughly 2-3.5x start. */
-  var alpha = 700 / GOAL;
+     (mean bulk^3 across the catalog is ~0.63, so 450/0.63 ~ 700;
+     725 since the leaner sphere/torus tessellation measured the
+     same models ~3.5% less bulky) to keep the old end-of-level
+     ball size, roughly 2-3.5x start. */
+  var alpha = 725 / GOAL;
   var oldR = ballD/2;
   ballD = Math.cbrt(ballD*ballD*ballD + alpha*Math.pow(effSizeOf(it),3));
   ballCore.scale.setScalar(ballD/2);
@@ -4821,8 +5178,8 @@ function collectItem(it){
   /* keep the bottom where it was — growing must not sink the core
      into the floor or furniture it is resting on/against */
   if (ballGrounded) ballPos.y += R - oldR;
-  attached.forEach(function(a){ a.mesh.position.copy(a.dir).multiplyScalar(R*0.90); });
-  fadeTinyItems();
+  attachedDirty = true;   /* re-seat everything on the bigger ball */
+  fadeDirty = true;
 
   /* gentle pickup sparkle: fewer, dimmer, lower and shorter-lived
      than before (9 soft motes, not 16 bright orbs) — still a clear
@@ -4832,7 +5189,7 @@ function collectItem(it){
   burst(it.x, it.y+0.15, it.z, 0xffd68c, 6, 1.05, 1.55, 0.55, 0.8);
   burst(it.x, it.y+0.15, it.z, it.color, 3, 0.85, 1.2, 0.6, 0.8);
   popSound(collected.length);
-  updateHUD(true);
+  hudDirty = true;
 
   var n = collected.length;
     if (n===Math.round(GOAL*0.25)) showToast(n + '!', true);
@@ -4860,12 +5217,12 @@ function treeRadiusAt(y){
 var treeSceneBuilt = false;
 function buildTreeScene(){
   var floor = new THREE.Mesh(new THREE.CircleGeometry(13, 40),
-    new THREE.MeshStandardMaterial({ map:floorTex, roughness:0.85 }));
+    new THREE.MeshLambertMaterial({ map:floorTex }));
   floor.rotation.x = -Math.PI/2; floor.receiveShadow = true;
   stage2.add(floor);
 
   var rug = new THREE.Mesh(new THREE.CircleGeometry(4.6, 36),
-    new THREE.MeshStandardMaterial({ map:rugTex, roughness:0.95 }));
+    new THREE.MeshLambertMaterial({ map:rugTex }));
   rug.rotation.x = -Math.PI/2; rug.position.y = 0.02; rug.receiveShadow = true;
   stage2.add(rug);
 
@@ -5775,7 +6132,7 @@ function camClearanceLift(desired){
     for (i=0;i<list.length;i++){
       s = list[i];
       if (!surfaceContains(s, px, pz, 0.18)) continue;
-      if (s.kind === 'flat') need(0, s.y0);
+      if (s.kind === 'flat') need(s.bot||0, s.y0);
       else {
         var h = surfaceHeightAt(s, clamp(px,s.x1,s.x2), clamp(pz,s.z1,s.z2));
         need(h-0.14, h);
@@ -5795,6 +6152,9 @@ function camClearanceLift(desired){
   }
   return clamp(lift, 0, 1.9 + 0.7*(worldTier-1));
 }
+/* scratch: the chase-cam target used to be a fresh Vector3 every
+   frame — reuse instead (fully overwritten below before any use) */
+var _camDesired = new THREE.Vector3();
 function updateRollCam(dt){
   var speed = Math.hypot(ballVel.x, ballVel.z);
   var wantTurnVel = 0;
@@ -5821,7 +6181,7 @@ function updateRollCam(dt){
   camAnchor.lerp(ballPos, 1 - Math.exp(-7*dt));
 
   var fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
-  var desired = new THREE.Vector3(
+  var desired = _camDesired.set(
     camAnchor.x - fwdX*dist,
     camAnchor.y + dist*0.46,
     camAnchor.z - fwdZ*dist);
@@ -6867,7 +7227,7 @@ function collideBall(R){
   for (i=0;i<list.length;i++){
     s = list[i];
     if (s.kind === 'flat'){
-      boxes.push({x1:s.x1,x2:s.x2,z1:s.z1,z2:s.z2,bot:0,top:s.y0});
+      boxes.push({x1:s.x1,x2:s.x2,z1:s.z1,z2:s.z2,bot:s.bot||0,top:s.y0});
     } else {
       var h = surfaceHeightAt(s, clamp(ballPos.x,s.x1,s.x2),
                                  clamp(ballPos.z,s.z1,s.z2));
@@ -6899,7 +7259,7 @@ function penetrationAt(x,y,z,R){
   var boxes = [];
   for (i=0;i<list.length;i++){
     s = list[i];
-    if (s.kind === 'flat') boxes.push({x1:s.x1,x2:s.x2,z1:s.z1,z2:s.z2,bot:0,top:s.y0});
+    if (s.kind === 'flat') boxes.push({x1:s.x1,x2:s.x2,z1:s.z1,z2:s.z2,bot:s.bot||0,top:s.y0});
     else {
       var h = surfaceHeightAt(s, clamp(x,s.x1,s.x2), clamp(z,s.z1,s.z2));
       boxes.push({x1:s.x1,x2:s.x2,z1:s.z1,z2:s.z2,bot:h-0.14,top:h});
@@ -6964,7 +7324,7 @@ function itemBlockedAt(x,z,y,size){
     s = list[i];
     if (!surfaceContains(s,x,z,pad)) continue;
     var h = surfaceHeightAt(s, clamp(x,s.x1,s.x2), clamp(z,s.z1,s.z2));
-    if (s.kind === 'flat'){ if (h > y + 0.08) return true; }
+    if (s.kind === 'flat'){ if (h > y + 0.08 && (s.bot||0) < y + size*0.6) return true; }
     else if (h > y + 0.08 && h - 0.14 < y + size*0.6) return true;
   }
   for (i=0;i<solids.length;i++){
@@ -7027,11 +7387,12 @@ function findBarrier(dirX, dirZ){
     var dist = Math.hypot(ballPos.x-cx, ballPos.z-cz);
     if (dist < 0.0001) continue;      /* centre over it: on it, not at it */
     var top = s.kind==='flat' ? s.y0 : surfaceHeightAt(s, cx, cz);
-    consider(s, s, s, null, top, s.kind==='flat' ? 0 : top-0.14,
+    consider(s, s, s, null, top, s.kind==='flat' ? (s.bot||0) : top-0.14,
              cx, cz, dist);
   }
   for (i=0;i<solids.length;i++){
     s = solids[i];
+    if (s.noClimb) continue;          /* legs/runners: climb the top, not them */
     var sx = clamp(ballPos.x, s.x1, s.x2);
     var sz = clamp(ballPos.z, s.z1, s.z2);
     consider(s, null, s, null, s.top, s.bot, sx, sz,
@@ -7039,7 +7400,7 @@ function findBarrier(dirX, dirZ){
   }
   for (i=0;i<obstacles.length;i++){
     var o = obstacles[i];
-    if (o.plat) continue;             /* its surface box already counts */
+    if (o.plat || o.noClimb) continue; /* surface box counts / legs never do */
     var dx = ballPos.x-o.x, dz = ballPos.z-o.z;
     var dc = Math.hypot(dx,dz);
     if (dc < 0.0001) continue;
@@ -7371,6 +7732,9 @@ function updateBarrierCharge(dt, input, fwdX, fwdZ){
   if (barrierCharge.t >= BARRIER_TOTAL) startClamber(b, landing);
 }
 
+/* scratch: the roll-axis quaternion used to be allocated fresh
+   every physics substep (up to 8/frame) — reuse instead */
+var _rollAxis = new THREE.Vector3(), _rollQ = new THREE.Quaternion();
 function updateRoll(dt, t){
   var input = inputVector(dt);
   var R = ballD/2;
@@ -7524,9 +7888,9 @@ function updateRoll(dt, t){
 
   /* roll the ball */
   if (speed > 0.01){
-    var axis = new THREE.Vector3(ballVel.z/speed, 0, -ballVel.x/speed);
-    var q = new THREE.Quaternion().setFromAxisAngle(axis, speed*dt/R);
-    ballSpin.quaternion.premultiply(q);
+    _rollAxis.set(ballVel.z/speed, 0, -ballVel.x/speed);
+    _rollQ.setFromAxisAngle(_rollAxis, speed*dt/R);
+    ballSpin.quaternion.premultiply(_rollQ);
   }
   ballGroup.position.copy(ballPos);
 
@@ -7709,6 +8073,7 @@ function updateActiveItems(dt, t){
       for (var ob=0; ob<obstacles.length; ob++){
         var oo=obstacles[ob];
         if (it.y >= oo.h - 0.15) continue;   /* sliding on top of it */
+        if (oo.under && it.y + it.size*0.5 <= oo.under) continue;  /* under a legged top */
         var ox=it.x-oo.x, oz=it.z-oo.z;
         var orad = oo.r + it.size*0.4, od2 = ox*ox+oz*oz;
         if (od2 < orad*orad && od2 > 0.000001){
@@ -7738,7 +8103,7 @@ function updateActiveItems(dt, t){
       var surfList = surfaces();
       for (var si=0; si<surfList.length; si++){
         var sf = surfList[si];
-        if (sf.kind === 'flat') pushRect(sf.x1,sf.x2,sf.z1,sf.z2,0,sf.y0);
+        if (sf.kind === 'flat') pushRect(sf.x1,sf.x2,sf.z1,sf.z2,sf.bot||0,sf.y0);
         else {
           var sh = surfaceHeightAt(sf, clamp(it.x,sf.x1,sf.x2),
                                        clamp(it.z,sf.z1,sf.z2));
@@ -7781,8 +8146,7 @@ function updateAttached(dt){
     if (a.pop>0){
       a.pop = Math.max(0, a.pop - dt*4.0);
       /* a soft swell as it sticks (was a 45% overshoot) */
-      var s = a.baseScale * (1 + Math.sin(a.pop*Math.PI)*0.22);
-      a.mesh.scale.setScalar(s);
+      writeAttached(a);
     }
   });
 }
@@ -8173,6 +8537,8 @@ window.addEventListener('resize', function(){
 loadLevel(levelIndex);
 updateHUD(false);
 var lastT = performance.now();
+var frameParity = 1;   /* shadow map refreshes alternate frames;
+                          starts at 1 so frame one renders it */
 function frame(){
   try {
     var now = performance.now();
@@ -8181,12 +8547,19 @@ function frame(){
     lastT = now;
     var t = now/1000;
 
-    /* adaptive resolution, judged over 2.5 s windows */
+    /* adaptive resolution, judged over 0.75 s windows: the old 2.5 s
+       window reacted slower than a 1.6 s zoom-out lasts, so the
+       far view — the heaviest view in the game — ran at full
+       resolution for the whole transition before the scaler woke
+       up. Steps down fast (0.5), back up slowly (0.25). Never
+       reallocates the drawing buffer mid-zoom-out, though: that
+       hitch lands exactly when the glitter is flying, so a pending
+       step waits for the first window after the re-scale ends. */
     adaptTime += Math.min(rawDt, 0.1); adaptFrames++;
-    if (adaptTime >= 2.5){
+    if (adaptTime >= 0.75 && !rescaling){
       var avgFrame = adaptTime/adaptFrames;
       if (avgFrame > 1/45 && curPixelRatio > 1){
-        curPixelRatio = Math.max(1, curPixelRatio-0.25); applyPixelRatio();
+        curPixelRatio = Math.max(1, curPixelRatio-0.5); applyPixelRatio();
       } else if (avgFrame < 1/57 && curPixelRatio < maxPixelRatio){
         curPixelRatio = Math.min(maxPixelRatio, curPixelRatio+0.25); applyPixelRatio();
       }
@@ -8252,6 +8625,16 @@ function frame(){
     updateParticles(dt);
     updateOccluderFade(dt);
     updateContactShadow();
+    /* coalesced pickup work (see collectItem): at most once a frame,
+       however many things rolled up during it */
+    if (attachedDirty){
+      attachedDirty = false;
+      attached.forEach(function(a){ if (a.pop<=0) writeAttached(a); });
+    }
+    if (fadeDirty){ fadeDirty = false; fadeTinyItems(); }
+    if (hudDirty){ hudDirty = false; updateHUD(true); }
+    frameParity ^= 1;
+    renderer.shadowMap.needsUpdate = frameParity === 0;
     renderer.render(scene, camera);
   } catch(err){
     showErr(err && err.message ? err.message : String(err));
@@ -8309,14 +8692,14 @@ window.KC = {
     ballD = d;
     ballCore.scale.setScalar(ballD/2);
     if (ballGrounded) ballPos.y += ballD/2 - oldR;
-    attached.forEach(function(a){
-      a.mesh.position.copy(a.dir).multiplyScalar(ballD/2*0.90); });
+    attached.forEach(function(a){ writeAttached(a); });
     fadeTinyItems();
     updateHUD(false);
   },
   surfaces: function(){ return surfaces().map(function(sf){
     return {kind:sf.kind, x1:sf.x1, x2:sf.x2, z1:sf.z1, z2:sf.z2,
-            axis:sf.axis, y0:sf.y0, y1:sf.y1, guard:sf.guard}; }); },
+            axis:sf.axis, y0:sf.y0, y1:sf.y1, bot:sf.bot||0,
+            guard:sf.guard}; }); },
   get ballPos(){ return {x:ballPos.x, y:ballPos.y, z:ballPos.z,
                          groundY:ballGroundY, grounded:ballGrounded}; },
   teleport: function(x,z,y){
@@ -8419,7 +8802,7 @@ window.KC = {
 })();
 </script>
 <script>
-  // PWA service worker (cache rolling-christmas-v4, see assets/sw.js;
+  // PWA service worker (cache rolling-christmas-v5, see assets/sw.js;
   // published at the site root as sw.js). Skipped inside the artifact
   // preview iframe, where there is no root sw.js to register.
   if ('serviceWorker' in navigator && window.top === window.self) {

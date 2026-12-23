@@ -12,8 +12,12 @@
    roll-up fix, decluttered topper selection. v4: Bubu Car gyro steering
    ported to the ball (persisted Settings toggle, off by default),
    gear-icon Settings entry in the hamburger menu, Sound moved into
-   Settings. */
-var CACHE = "rolling-christmas-v4";
+   Settings. v5: performance pass (shadow map 1024, indexed geometry,
+   InstancedMesh ball items, glitter 150, adaptive DPR 0.75 s window,
+   particle-buffer fix), arrow-on-carpet z-order fix, fake blob shadows
+   under floor items (footprint-matched, opacity 1.0), garlands cut to
+   ~20% and doubled in size, under-table roll-under for legged tops. */
+var CACHE = "rolling-christmas-v5";
 var SHELL = [
   "./",
   "./index.html",
