@@ -16,8 +16,14 @@
    InstancedMesh ball items, glitter 150, adaptive DPR 0.75 s window,
    particle-buffer fix), arrow-on-carpet z-order fix, fake blob shadows
    under floor items (footprint-matched, opacity 1.0), garlands cut to
-   ~20% and doubled in size, under-table roll-under for legged tops. */
-var CACHE = "rolling-christmas-v5";
+   ~20% and doubled in size, under-table roll-under for legged tops.
+   v6: signature movers (workshop train runs its loop, garden reindeer
+   and sleigh split into two objects at 0.8 m/s, kitchen mouse and cats
+   chase), decoration camera clamped to the front 180 degrees with
+   bounce at the edges, mover-path clip fixes (chase route moved west,
+   sleigh loop shifted), type-aware spawn clearance around mover
+   routes. */
+var CACHE = "rolling-christmas-v6";
 var SHELL = [
   "./",
   "./index.html",

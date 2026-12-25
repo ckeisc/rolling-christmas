@@ -353,8 +353,8 @@
   <!-- Bump on every publish: this stamp and the service worker
        cache name in assets/sw.js together (publish copies that
        file to the site root as sw.js).
-       Current: v5, cache rolling-christmas-v5. -->
-  <div class="versionStamp">v5 · Updated Dec 23, 2026</div>
+       Current: v6, cache rolling-christmas-v6. -->
+  <div class="versionStamp">v6 · Updated Dec 24, 2026</div>
 </div>
 
 <div id="inventoryCard" class="card hidden">
@@ -1683,6 +1683,86 @@ var ITEM_TYPES = [
     .forEach(function(p){
       b.cyl(0.15,0.15,0.08,0xc62f27,p[0],0.15,p[1],0,0,Math.PI/2,11); });
  }},
+ /* ---- signature moving objects (mover:true) ----
+    Like the train, these are decor props that run under their own
+    power — the garden's flying reindeer + sleigh and the kitchen's
+    cat-and-mouse chase — and they are NEVER scattered: mover types
+    are skipped by pickType, so exactly one of each ever exists. */
+ /* the garden pair are TWO separate mover types (Dec 24): the
+    reindeer flies ahead of Santa's sleigh with a visible gap and
+    a tow line between them (see placeSleighPair), and each rolls
+    up on its own size-based threshold. The parts are the old
+    combined model's, recentred on their own origins (the deer
+    also rebased to y=0; its flight lift is rail.yOff), so at the
+    same placed size they look exactly as they did joined. */
+ { id:'reindeer', name:'Reindeer', size:0.5, biome:'garden', mover:true, colors:[0x9a6a42], make:function(b,c){
+    b.sph(0.18,c,0,0.28,-0.07,1,0.92,1.55);            /* body */
+    b.sph(0.14,0x8a5a30,0,0.31,-0.31,1,0.9,1.1);       /* haunches */
+    b.cyl(0.045,0.035,0.38,0x8a5a30,-0.11,0.17,-0.19, 1.15,0,0,7); /* legs, stretched back in flight */
+    b.cyl(0.045,0.035,0.38,0x8a5a30,0.11,0.17,-0.19, 1.15,0,0,7);
+    b.cyl(0.05,0.035,0.36,0x8a5a30,-0.11,0.17,0.09, 1.25,0,0,7);
+    b.cyl(0.05,0.035,0.36,0x8a5a30,0.11,0.17,0.09, 1.25,0,0,7);
+    b.cyl(0.09,0.12,0.3,c,0,0.49,0.17, -0.55,0,0,9);   /* neck */
+    b.box(0.16,0.16,0.26,0xa8744a,0,0.65,0.25);        /* head */
+    b.box(0.12,0.1,0.12,0xc99a6a,0,0.63,0.39);         /* muzzle */
+    b.sph(0.045,0xe2453c,0,0.65,0.45);                 /* red nose */
+    b.sph(0.03,0x222222,-0.07,0.70,0.31); b.sph(0.03,0x222222,0.07,0.70,0.31);
+    b.cone(0.05,0.14,c,-0.08,0.75,0.19, 0,0,0.5,6);    /* ears */
+    b.cone(0.05,0.14,c,0.08,0.75,0.19, 0,0,-0.5,6);
+    b.cyl(0.02,0.03,0.3,0xd9c39a,-0.06,0.85,0.21, -0.25,0,0.35,6);  /* antlers */
+    b.cyl(0.02,0.03,0.3,0xd9c39a,0.06,0.85,0.21, -0.25,0,-0.35,6);
+    b.cyl(0.015,0.02,0.18,0xd9c39a,-0.13,0.91,0.23, 0,0,0.9,6);
+    b.cyl(0.015,0.02,0.18,0xd9c39a,0.13,0.91,0.23, 0,0,-0.9,6);
+    b.box(0.3,0.06,0.34,0xe2453c,0,0.45,-0.07);        /* saddle blanket */
+    b.sph(0.04,0xf2c14e,-0.1,0.39,0.15); b.sph(0.04,0xf2c14e,0,0.38,0.17); b.sph(0.04,0xf2c14e,0.1,0.39,0.15); /* collar bells */
+    b.cone(0.06,0.18,0x8a5a30,0,0.33,-0.41, 1.9,0,0,7); /* tail */
+ }},
+ { id:'sleigh', name:"Santa's Sleigh", size:0.35, biome:'garden', mover:true, colors:[0xa52a24], make:function(b,c){
+    b.box(0.06,0.07,0.44,0xd9a441,-0.22,0.05,-0.01);   /* runners */
+    b.box(0.06,0.07,0.44,0xd9a441,0.22,0.05,-0.01);
+    b.box(0.06,0.07,0.2,0xd9a441,-0.22,0.11,0.24, -0.7,0,0);   /* runner curls */
+    b.box(0.06,0.07,0.2,0xd9a441,0.22,0.11,0.24, -0.7,0,0);
+    b.box(0.05,0.12,0.05,0x7a4a21,-0.22,0.13,-0.16);
+    b.box(0.05,0.12,0.05,0x7a4a21,0.22,0.13,-0.16);
+    b.box(0.05,0.12,0.05,0x7a4a21,-0.22,0.13,0.12);
+    b.box(0.05,0.12,0.05,0x7a4a21,0.22,0.13,0.12);
+    b.box(0.5,0.26,0.42,c,0,0.24,0);                   /* sleigh body */
+    b.box(0.54,0.06,0.46,0xf2c14e,0,0.39,0);           /* gold trim */
+    b.box(0.5,0.3,0.07,c,0,0.48,-0.2, -0.18,0,0);      /* backrest */
+    b.box(0.5,0.26,0.06,c,0,0.42,0.2, 0.22,0,0);       /* dashboard */
+    b.box(0.24,0.2,0.24,0x3e92cc,0.08,0.48,0.04, 0,0.5,0);   /* gifts */
+    b.box(0.18,0.16,0.18,0xf2b134,-0.12,0.46,-0.06, 0,-0.4,0);
+ }},
+ { id:'cat', name:'Cat', size:0.35, biome:'kitchen', mover:true, colors:[0xe8a34c,0x3a3a3a,0xf2f2f2], make:function(b,c){
+    b.sph(0.17,c,0,0.3,0,1,0.85,1.5);                  /* body */
+    b.sph(0.13,c,0,0.32,-0.16,1,0.9,1);                /* haunch */
+    b.sph(0.13,c,0,0.44,0.3);                          /* head */
+    b.cone(0.055,0.13,c,-0.08,0.56,0.28, 0,0,0.35,6);  /* ears */
+    b.cone(0.055,0.13,c,0.08,0.56,0.28, 0,0,-0.35,6);
+    b.sph(0.06,c,0,0.4,0.4,1.2,0.8,0.8);               /* muzzle */
+    b.sph(0.025,0xf49ac1,0,0.41,0.45);                 /* pink nose */
+    b.sph(0.025,0x2a7d4f,-0.055,0.47,0.38); b.sph(0.025,0x2a7d4f,0.055,0.47,0.38); /* green eyes */
+    b.cyl(0.04,0.035,0.22,c,-0.09,0.14,0.18, -0.5,0,0,7);  /* legs, mid-stride */
+    b.cyl(0.04,0.035,0.22,c,0.09,0.14,0.18, -0.5,0,0,7);
+    b.cyl(0.04,0.035,0.22,c,-0.09,0.14,-0.18, 0.5,0,0,7);
+    b.cyl(0.04,0.035,0.22,c,0.09,0.14,-0.18, 0.5,0,0,7);
+    b.cyl(0.035,0.025,0.4,c,0,0.4,-0.36, -1.0,0,0,7);  /* tail, swept up */
+ }},
+ { id:'mouse', name:'Mouse', size:0.22, biome:'kitchen', mover:true, colors:[0x9a9a9a], make:function(b,c){
+    b.sph(0.14,c,0,0.16,0,1,0.8,1.4);                  /* body */
+    b.sph(0.1,c,0,0.2,0.22);                           /* head */
+    b.sph(0.06,c,-0.08,0.3,0.16,1,1,0.45);             /* ears */
+    b.sph(0.06,c,0.08,0.3,0.16,1,1,0.45);
+    b.sph(0.035,0xf49ac1,-0.08,0.3,0.19,1,1,0.4);      /* pink inner ears */
+    b.sph(0.035,0xf49ac1,0.08,0.3,0.19,1,1,0.4);
+    b.sph(0.035,0xf49ac1,0,0.18,0.33);                 /* pink nose */
+    b.sph(0.025,0x222222,-0.06,0.23,0.28); b.sph(0.025,0x222222,0.06,0.23,0.28);
+    b.cyl(0.025,0.02,0.1,c,-0.07,0.05,0.12, -0.4,0,0,6);   /* little legs */
+    b.cyl(0.025,0.02,0.1,c,0.07,0.05,0.12, -0.4,0,0,6);
+    b.cyl(0.025,0.02,0.1,c,-0.07,0.05,-0.12, 0.4,0,0,6);
+    b.cyl(0.025,0.02,0.1,c,0.07,0.05,-0.12, 0.4,0,0,6);
+    b.cyl(0.018,0.008,0.28,0xf49ac1,0,0.08,-0.3, 1.2,0,0,6); /* tail trailing on the floor */
+ }},
  { id:'rockinghorse', name:'Rocking Horse', size:0.62, biome:'workshop', colors:[0xd9a05b,0xffffff,0xf49ac1], make:function(b,c){
     b.tor(0.62,0.055,0x96622f,-0.24,0.34,0,0,Math.PI/2,0);
     b.tor(0.62,0.055,0x96622f,0.24,0.34,0,0,Math.PI/2,0);
@@ -1982,6 +2062,383 @@ function obstacleRow(x1,z1,x2,z2,r,step,h,plat,under){
     var o = addObstacle(x1+(x2-x1)*i/n, z1+(z2-z1)*i/n, r, h, plat);
     if (under) o.under = under;   /* clearance under a legged top */
   }
+}
+
+/* ---- the workshop toy train ----
+   The train is a collectible item like every other decor prop
+   (DECOR_PROPS), with one difference: it runs. Its track is the
+   ellipse the old torus loop traced — centre (5.6, 3.4), radii
+   2.875 x 1.955 m, about 15.3 m around — now modelled as two
+   steel rails on wooden ties over a gravel bed (see
+   buildWorkshopArena). The train item rides the centreline at a
+   constant 0.85 m/s (a lap in ~18 s), heading along the tangent;
+   it is still anchored, so the ball can never push it off the
+   rails, and it rolls up at exactly the same ball size as when
+   it stood still — the ball's moving objects stick too. A ball
+   too small to roll it up gets bounced off its path instead
+   (see bounceBallOffMover). */
+var TRAIN_TRACK = { cx:5.6, cz:3.4, a:2.875, b:1.955,
+                    gauge:0.26,      /* rail centres; matches the
+                                        Workshop 2 train's wheels */
+                    railTop:0.085, speed:0.85 };
+var trainItem = null;   /* the running train item, workshop levels only */
+var _trainPt = { x:0, z:0, tx:0, tz:1, ds:1 };
+/* centreline point + unit tangent at angle theta; ds is the
+   arc-length derivative |dP/dtheta|, so constant linear speed is
+   dtheta = speed*dt/ds */
+function trainTrackPoint(theta, out){
+  var c = Math.cos(theta), s = Math.sin(theta);
+  var dx = -TRAIN_TRACK.a*s, dz = TRAIN_TRACK.b*c;
+  out.x = TRAIN_TRACK.cx + TRAIN_TRACK.a*c;
+  out.z = TRAIN_TRACK.cz + TRAIN_TRACK.b*s;
+  out.ds = Math.hypot(dx, dz);
+  out.tx = dx/out.ds; out.tz = dz/out.ds;
+  return out;
+}
+/* approximate distance from a floor point to the track centreline
+   (first-order, from the ellipse implicit equation) — good enough
+   to keep the scattered field off the rails at spawn */
+function trainTrackDist(x, z){
+  var px = x - TRAIN_TRACK.cx, pz = z - TRAIN_TRACK.cz;
+  var a2 = TRAIN_TRACK.a*TRAIN_TRACK.a, b2 = TRAIN_TRACK.b*TRAIN_TRACK.b;
+  var q = px*px/a2 + pz*pz/b2;
+  var g = Math.hypot(2*px/a2, 2*pz/b2);
+  return g > 1e-6 ? Math.abs(q-1)/g : TRAIN_TRACK.b;
+}
+/* seat the train item on the centreline at angle theta, facing
+   along the tangent (the model's front is +z), wheels on the
+   rail tops */
+function placeTrain(it, theta){
+  var p = trainTrackPoint(theta, _trainPt);
+  it.rail.theta = theta;
+  it.x = p.x; it.z = p.z;
+  it.y = TRAIN_TRACK.railTop - 0.005;
+  it.rotY = Math.atan2(p.tx, p.tz);
+  it.rail.vx = p.tx * TRAIN_TRACK.speed;
+  it.rail.vz = p.tz * TRAIN_TRACK.speed;
+}
+
+/* ---- the garden flying reindeer + sleigh ----
+   The garden's signature moving objects, like the workshop train:
+   a reindeer pulling Santa's sleigh (DECOR_PROPS, TWO items since
+   Dec 24 — they were one combined model) flying a FIXED
+   elliptical loop — centre (-1.2, 0.2), radii 6.2 x 2.8 m, about
+   29 m around — at a constant 0.8 m/s (half the old 1.6 m/s, a
+   lap in ~37 s). The deer flies ahead of the sled by a fixed
+   arc-length separation (SLEIGH_TRACK.sep placed sizes centre to
+   centre, so the nose-to-tail gap scales with the level), joined
+   by a tow line, and the pair move together at the one speed so
+   the gap never drifts. Each is its own collectible: either can
+   be rolled up on its own size-based threshold (the deer's
+   longest side makes it the later catch), the other flies on
+   alone, and a ball too small for either gets bounced off its
+   path instead (see bounceBallOffMover). The height rides a
+   cosine over the loop: 3.2 m up beside the big tree at the
+   north end, dipping to 0.20 m on the south lawn, clear of the
+   ball's spawn, so the ball can roll each up from the ground on
+   the low segment when big enough. They start at the high north
+   point, far from the spawn. Their blob shadows stay on the ground
+   under them and shrink away as they climb (see writeBlob). Each part
+   still rides the same centreline the combined model did, inside its
+   old envelope, so the split adds no new clipping against the
+   garden scenery. Dec 24: the loop centre moved 0.1 m south
+   (cz 0.2→0.3) and the low point rose 0.10→0.20 m after a clearance
+   probe found the sleigh clipping a big-tree bauble (−0.022 m) and
+   the pergola post base (−0.011 m) on the old loop; the new loop
+   clears every stationary object by ≥0.05 m. */
+var SLEIGH_TRACK = { cx:-1.2, cz:0.3, a:6.2, b:2.8,
+                     yLow:0.20, yHigh:3.2, speed:0.8,
+                     sep:1.2,      /* deer centre ahead of the sled
+                                      centre, in placed sizes */
+                     deerLift:0.27 /* deer flight height above the
+                                      sled's, in placed sizes */ };
+var sleighItem = null;   /* Santa's sleigh item, garden levels only */
+var deerItem = null;     /* the reindeer item, garden levels only */
+var sleighTheta = 3*Math.PI/2;   /* the sled's angle on the loop;
+                                    shared pair state, like chaseU,
+                                    so either part can be collected
+                                    and the other flies on */
+var _sleighPt = { x:0, z:0, tx:0, tz:1, ds:1 };
+/* centreline point + unit tangent at angle theta; ds is the
+   arc-length derivative |dP/dtheta|, so constant linear speed is
+   dtheta = speed*dt/ds (same as the train) */
+function sleighTrackPoint(theta, out){
+  var c = Math.cos(theta), s = Math.sin(theta);
+  var dx = -SLEIGH_TRACK.a*s, dz = SLEIGH_TRACK.b*c;
+  out.x = SLEIGH_TRACK.cx + SLEIGH_TRACK.a*c;
+  out.z = SLEIGH_TRACK.cz + SLEIGH_TRACK.b*s;
+  out.ds = Math.hypot(dx, dz);
+  out.tx = dx/out.ds; out.tz = dz/out.ds;
+  return out;
+}
+/* flight height at angle theta: low on the south lawn (theta =
+   PI/2, over open snow the ball can reach) and high at the north
+   end (theta = 3PI/2, over the big tree) */
+function sleighHeightAt(theta){
+  return SLEIGH_TRACK.yLow + (SLEIGH_TRACK.yHigh - SLEIGH_TRACK.yLow) *
+    (0.5 - 0.5*Math.cos(theta - Math.PI/2));
+}
+/* seat one of the pair on the loop at angle theta, facing along
+   the tangent (the models' front is +z), at its flight height
+   (the deer rides rail.yOff above the sled's line) */
+function placeSleigh(it, theta){
+  var p = sleighTrackPoint(theta, _sleighPt);
+  it.rail.theta = theta;
+  it.x = p.x; it.z = p.z;
+  it.y = sleighHeightAt(theta) + (it.rail.yOff || 0);
+  it.rotY = Math.atan2(p.tx, p.tz);
+  it.rail.vx = p.tx * SLEIGH_TRACK.speed;
+  it.rail.vz = p.tz * SLEIGH_TRACK.speed;
+}
+/* the angle `arc` metres further along the loop from theta:
+   midpoint fixed-point steps on dtheta = arc/ds, so the deer
+   keeps a constant arc-length gap ahead of the sled even where
+   the ellipse runs fast or slow (a fixed angle gap would
+   breathe by more than 2x around the loop) */
+function sleighThetaAhead(theta, arc){
+  var th = theta + arc/sleighTrackPoint(theta, _sleighPt).ds;
+  for (var i=0;i<3;i++)
+    th = theta + arc/sleighTrackPoint((theta+th)/2, _sleighPt).ds;
+  return th;
+}
+/* the tow line: two thin leather traces from the deer's harness
+   to the sled's dashboard corners. Plain cylinders re-aimed each
+   frame the pair moves — two draw calls, no shadow — and hidden
+   the moment either end is rolled up. */
+var towLines = [];
+(function(){
+  var geo = new THREE.CylinderGeometry(1, 1, 1, 6);
+  var mat = new THREE.MeshLambertMaterial({ color:0x5a3a1a });
+  for (var i=0;i<2;i++){
+    var m = new THREE.Mesh(geo, mat);
+    m.visible = false;
+    m.frustumCulled = false;
+    stage1.add(m);
+    towLines.push(m);
+  }
+})();
+var _towA = new THREE.Vector3(), _towB = new THREE.Vector3(),
+    _towDir = new THREE.Vector3(), _towUp = new THREE.Vector3(0,1,0);
+function towPoint(it, lx, ly, lz, out){
+  var cosR = Math.cos(it.rotY), sinR = Math.sin(it.rotY);
+  out.set(it.x + (lx*cosR + lz*sinR)*it.size,
+          it.y + ly*it.size,
+          it.z + (-lx*sinR + lz*cosR)*it.size);
+  return out;
+}
+function updateTowLines(){
+  var show = deerItem && sleighItem &&
+             !deerItem.taken && !deerItem.gone &&
+             !sleighItem.taken && !sleighItem.gone;
+  for (var i=0;i<2;i++){
+    var m = towLines[i];
+    m.visible = !!show;
+    if (!show) continue;
+    var side = i ? 1 : -1;
+    towPoint(deerItem, side*0.10, 0.36, -0.34, _towA);
+    towPoint(sleighItem, side*0.19, 0.42, 0.20, _towB);
+    _towDir.subVectors(_towA, _towB);
+    var len = _towDir.length() || 0.001;
+    m.position.addVectors(_towA, _towB).multiplyScalar(0.5);
+    m.quaternion.setFromUnitVectors(_towUp, _towDir.normalize());
+    var r = Math.max(0.008, 0.014*deerItem.size);
+    m.scale.set(r, len, r);
+  }
+}
+/* seat the pair with the sled at angle theta and the deer its
+   fixed arc-length gap ahead, tow line strung between them.
+   Either part may already be collected; the other still seats. */
+function placeSleighPair(theta){
+  sleighTheta = ((theta % (Math.PI*2)) + Math.PI*2) % (Math.PI*2);
+  if (sleighItem && !sleighItem.taken && !sleighItem.gone)
+    placeSleigh(sleighItem, sleighTheta);
+  if (deerItem && !deerItem.taken && !deerItem.gone)
+    placeSleigh(deerItem, sleighThetaAhead(sleighTheta,
+                    SLEIGH_TRACK.sep*deerItem.size));
+  updateTowLines();
+}
+/* is a floor item clear of the pair's flight path? Used at spawn
+   to keep the field off the low segment, like the rails are kept
+   clear of the train. Horizontally the margin is the usual
+   type-aware one (see itemClearRadius); vertically the pair only
+   threatens an item where it flies low enough to reach its top,
+   so near the loop the check walks the arc around the item and
+   rejects only if some point of the loop passes within the
+   margin at a height under the item's top. (A fixed cleared
+   half-angle was not enough: an item inside the loop's south-west
+   quadrant has an ellipse angle well past the low arc while the
+   loop's closest approach to it is still low — a tall chair
+   there grazed the sled.) */
+function sleighLowClear(x, z, size, type){
+  var px = x - SLEIGH_TRACK.cx, pz = z - SLEIGH_TRACK.cz;
+  var a2 = SLEIGH_TRACK.a*SLEIGH_TRACK.a, b2 = SLEIGH_TRACK.b*SLEIGH_TRACK.b;
+  var q = px*px/a2 + pz*pz/b2;
+  var g = Math.hypot(2*px/a2, 2*pz/b2);
+  var dist = g > 1e-6 ? Math.abs(q-1)/g : SLEIGH_TRACK.b;
+  var margin = moverFlankBase([sleighItem, deerItem], 13.7, 0.11) +
+               itemClearRadius(type, size);
+  if (dist > margin) return true;
+  var top = (type ? typeShape(type).footH : 1) * size + 0.06;
+  var deerLift = deerItem ? SLEIGH_TRACK.deerLift*deerItem.size : 0;
+  var theta0 = Math.atan2(pz/SLEIGH_TRACK.b, px/SLEIGH_TRACK.a);
+  for (var i=-35; i<=35; i++){
+    var th = theta0 + i*0.02;
+    var lx = SLEIGH_TRACK.cx + SLEIGH_TRACK.a*Math.cos(th);
+    var lz = SLEIGH_TRACK.cz + SLEIGH_TRACK.b*Math.sin(th);
+    if (Math.hypot(x-lx, z-lz) >= margin) continue;
+    var h = sleighHeightAt(th);
+    if (h < top) return false;                 /* sled underside */
+    if (h + deerLift < top) return false;      /* deer underside */
+  }
+  return true;
+}
+
+/* ---- the kitchen cat-and-mouse chase ----
+   The kitchen's signature moving objects, like the workshop
+   train: a mouse and two cats (DECOR_PROPS, one item each)
+   running a FIXED rounded-rectangle loop around the central
+   furniture — south leg z=6.5, east leg x=9, north leg z=-5.5,
+   west leg x=-9.3, corners radius 2 m, about 57.2 m around — at a
+   constant 2.0 m/s (a lap in ~29 s). Dec 24: the west leg moved
+   out from x=-8 after a clearance probe found the cat and mouse
+   clipping the butcher-block cart ramp (up to 0.35 m deep) on the
+   old route; the new route clears every stationary object by
+   ≥0.11 m (tightest: the island↔counter bridge beam). One shared distance along
+   the loop (chaseU) plus a fixed offset per animal keeps the
+   spacing constant, so it always reads as a chase: the mouse
+   4 m ahead of the first cat, the second cat 4 m behind that.
+   Each rolls up at its own size when the ball is big enough; a
+   ball too small gets bounced by its momentum instead (see
+   bounceBallOffMover). The animals are placed at twice (mouse)
+   and 1.25 times (cats) their decor-prop size — see
+   CHASE_MOUSE_SCALE / CHASE_CAT_SCALE in spawnItems — so a cat
+   is 0.45/0.75/1.06 m placed size across Kitchen 1/2/3
+   (~1.1 m nose-to-tail in Kitchen 3, and the 4 m offsets leave
+   a wide nose-to-tail gap, so the animals never overlap, even
+   through a corner). The cats were briefly 4x (Dec 23), but at
+   that size their roll-up threshold sat at ~10-11x the starting
+   ball, beyond what a level's growth reaches, so they could
+   never actually be rolled up; at 1.25x the same size-based
+   threshold lands at ~3.2-3.6x the starting ball, in line with
+   the train and the garden pair — a mid-to-late-level catch in normal
+   play. Thresholds: mouse ⌀0.54/0.57/0.91 m and cat
+   ⌀0.54/0.90/1.28 m across Kitchen 1/2/3. A cat this size also
+   fits under the ~0.87 m bridge planks crossing the route in
+   every kitchen level, where the 4x cats clipped their heads. */
+var CHASE_ROUTE = { cx:0.5, cz:0.5, speed:2.0,
+  segs:[
+    { len:14.3, x0:-7.3, z0:6.5, tx:1, tz:0 },
+    { len:Math.PI, cx:7, cz:4.5, a0:Math.PI/2 },
+    { len:8, x0:9, z0:4.5, tx:0, tz:-1 },
+    { len:Math.PI, cx:7, cz:-3.5, a0:0 },
+    { len:14.3, x0:7, z0:-5.5, tx:-1, tz:0 },
+    { len:Math.PI, cx:-7.3, cz:-3.5, a0:-Math.PI/2 },
+    { len:8, x0:-9.3, z0:-3.5, tx:0, tz:1 },
+    { len:Math.PI, cx:-7.3, cz:4.5, a0:Math.PI }
+  ]};
+var CHASE_LEN = 44.6 + 4*Math.PI;
+/* Placed-size multipliers for the chase animals (Dec 23: mouse
+   double size; cats 4x that day, cut to 1.25x Dec 24 so they
+   are rollable in normal play — see the chase note above).
+   Applied in spawnItems AFTER the decor clamp, like
+   GARLAND_FIELD_SCALE: the clamp caps a decor prop at 2.4x the
+   starting ball (and 3.06x/long), so simply raising the
+   DECOR_PROPS sizes would be swallowed by it in Kitchen 1/2.
+   Scaling the placed size means effSize/longSize, the blob
+   shadow, the touch ellipse and the bounce mass (size cubed)
+   all see the scaled animal, and the roll-up threshold — the
+   same size-based rule as everything else — scales with it. */
+var CHASE_MOUSE_SCALE = 2;
+var CHASE_CAT_SCALE = 1.25;
+var chaseItems = [];   /* the running cats + mouse, kitchen levels only */
+var chaseU = 0;        /* shared distance along the loop, metres */
+var _chasePt = { x:0, z:0, tx:1, tz:0 };
+/* point + unit tangent at distance u along the loop (wraps) */
+function chaseRoutePoint(u, out){
+  u = ((u % CHASE_LEN) + CHASE_LEN) % CHASE_LEN;
+  for (var i=0;i<CHASE_ROUTE.segs.length;i++){
+    var s = CHASE_ROUTE.segs[i];
+    if (u > s.len){ u -= s.len; continue; }
+    if (s.a0 !== undefined){
+      var a = s.a0 - u/2;   /* corner radius 2 m, angle falls as u grows */
+      out.x = s.cx + 2*Math.cos(a); out.z = s.cz + 2*Math.sin(a);
+      out.tx = Math.sin(a); out.tz = -Math.cos(a);
+    } else {
+      out.x = s.x0 + s.tx*u; out.z = s.z0 + s.tz*u;
+      out.tx = s.tx; out.tz = s.tz;
+    }
+    return out;
+  }
+  out.x = -6; out.z = 6.5; out.tx = 1; out.tz = 0;
+  return out;
+}
+/* seat a chase animal on the loop at distance u, facing along
+   its direction of travel (the model's front is +z) */
+function placeChase(it, u){
+  var p = chaseRoutePoint(u, _chasePt);
+  it.rail.u = ((u % CHASE_LEN) + CHASE_LEN) % CHASE_LEN;
+  it.x = p.x; it.z = p.z;
+  it.y = 0;
+  it.rotY = Math.atan2(p.tx, p.tz);
+  it.rail.vx = p.tx * CHASE_ROUTE.speed;
+  it.rail.vz = p.tz * CHASE_ROUTE.speed;
+}
+/* distance from a floor point to the chase loop (for spawn
+   clearance: the animals run on the floor, so the field keeps
+   off their route like it keeps off the train track) */
+function chaseRouteDist(x, z){
+  var best = 1e9;
+  for (var i=0;i<CHASE_ROUTE.segs.length;i++){
+    var s = CHASE_ROUTE.segs[i], d;
+    if (s.a0 !== undefined){
+      d = Math.abs(Math.hypot(x-s.cx, z-s.cz) - 2);
+    } else {
+      var ex = s.x0 + s.tx*s.len, ez = s.z0 + s.tz*s.len;
+      var dx = ex - s.x0, dz = ez - s.z0;
+      var tt = clamp(((x-s.x0)*dx + (z-s.z0)*dz)/(s.len*s.len), 0, 1);
+      d = Math.hypot(x-(s.x0+dx*tt), z-(s.z0+dz*tt));
+    }
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+/* ---- spawn clearance around the mover routes ----
+   The field must never sit where a mover runs: a stationary thing
+   in the swept path would be clipped through on every lap. The
+   margin is type-aware, because placed size alone understates
+   some models — a doubled garland coil's loose tail (tinsel,
+   string lights) sweeps a radius of ~0.75x its placed size as it
+   spins in place, well past the old flat 0.35x-size margin, and
+   a clearance probe found exactly those tails grazing the cat
+   and the train. So the margin is the mover's own flank (half
+   its footprint width at this level's placed size, plus the
+   corner sagitta: a long body chorded across a curved route
+   pokes its ends inside the centreline by halfLen^2/2R) plus
+   the item's true horizontal radius (its footprint bounding-box
+   corner, so any spin angle is covered) plus a small buffer. */
+function itemClearRadius(type, size){
+  if (!type) return size*0.5;
+  var sh = typeShape(type);
+  var x0 = sh.footCX - sh.footX/2, x1 = sh.footCX + sh.footX/2;
+  var z0 = sh.footCZ - sh.footZ/2, z1 = sh.footCZ + sh.footZ/2;
+  return Math.max(Math.hypot(x0,z0), Math.hypot(x0,z1),
+                  Math.hypot(x1,z0), Math.hypot(x1,z1)) * size;
+}
+function moverFlankBase(items, curveR, buffer){
+  var base = 0;
+  items.forEach(function(it){
+    if (!it) return;
+    var sh = typeShape(it.type);
+    var halfLen = sh.footZ/2 * it.size;
+    base = Math.max(base, sh.footX/2*it.size +
+                    halfLen*halfLen/(2*curveR));
+  });
+  /* buffer covers the mover's rock/pitch flank shift and, on the
+     elliptical routes, the first-order track-distance estimate
+     (trainTrackDist / sleighLowClear overstate the true distance
+     by up to ~0.03 / ~0.07 m inside the loop) */
+  return base + (buffer == null ? 0.04 : buffer);
 }
 
 /* ---- furniture tops, ramps and bridges ----
@@ -3043,12 +3500,43 @@ function buildWorkshopArena(){
   rug.rotation.x = -Math.PI/2; rug.position.set(-2.2,0.02,2.2);
   rug.scale.set(1.3,0.9,1); rug.receiveShadow = true;
   g.add(rug);
-  /* toy train track loop on the floor */
-  var track = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.07, 8, 44),
-    new THREE.MeshStandardMaterial({ color:0x5d6b7a, roughness:0.5, metalness:0.4 }));
-  track.rotation.x = Math.PI/2; track.position.set(5.6,0.05,3.4);
-  track.scale.set(1.25,0.85,1); track.receiveShadow = true;
-  g.add(track);
+  /* toy train track loop on the floor: a gravel bed, wooden ties
+     and two steel rails following the ellipse centreline (see
+     TRAIN_TRACK), merged into one mesh — ~300 small boxes, one
+     draw call, no shadow casting (it lies flat on the floor).
+     Segment heights alternate by a hair so overlapping segment
+     tops are never coplanar and cannot z-fight at the joints. */
+  var trackB = new Builder();
+  var tp = { x:0, z:0, tx:0, tz:1, ds:1 };
+  var ti, tTheta, tYaw;
+  for (ti=0; ti<64; ti++){                     /* gravel bed */
+    tTheta = ti/64*Math.PI*2;
+    trainTrackPoint(tTheta, tp);
+    tYaw = Math.atan2(tp.tx, tp.tz);
+    trackB.box(0.66, 0.05, tp.ds*(Math.PI*2/64)*1.06,
+               ti%2 ? 0x9a8a74 : 0xa3917a,
+               tp.x, 0.005 + (ti%2)*0.0015, tp.z, 0, tYaw, 0);
+  }
+  for (ti=0; ti<52; ti++){                     /* ties */
+    tTheta = ti/52*Math.PI*2;
+    trainTrackPoint(tTheta, tp);
+    tYaw = Math.atan2(tp.tx, tp.tz);
+    trackB.box(0.58, 0.04, 0.14, ti%2 ? 0x6b4423 : 0x7a4a21,
+               tp.x, 0.035, tp.z, 0, tYaw, 0);
+  }
+  [-1, 1].forEach(function(side){              /* rails */
+    for (ti=0; ti<96; ti++){
+      tTheta = ti/96*Math.PI*2;
+      trainTrackPoint(tTheta, tp);
+      tYaw = Math.atan2(tp.tx, tp.tz);
+      /* lateral offset: the unit normal is (tz, -tx) */
+      trackB.box(0.05, 0.045, tp.ds*(Math.PI*2/96)*1.08, 0xc7d3dd,
+                 tp.x + tp.tz*side*TRAIN_TRACK.gauge/2,
+                 0.0625 + (ti%2)*0.0012,
+                 tp.z - tp.tx*side*TRAIN_TRACK.gauge/2, 0, tYaw, 0);
+    }
+  });
+  g.add(meshFrom(trackB, sceneryMat, false, true));
 
   var b = new Builder();
   /* walls: warm cream, red wainscot, low south wall */
@@ -3152,8 +3640,9 @@ function buildWorkshopArena(){
     b.sph(0.1,cols[k%4],-9.9+Math.cos(ka)*kr,ky,7.3+Math.sin(ka)*kr);
   }
   addObstacle(-9.9,7.3,1.48);
-  /* presents, santa sack, rocking horse and the toy train on its
-     track: anchored collectible items (DECOR_PROPS) */
+  /* presents, santa sack and rocking horse: anchored collectible
+     items (DECOR_PROPS). The toy train is one too, except it runs
+     the track loop above (see updateTrain) */
   /* corner platforms filling the bench L-junctions; toy in the back
      corner so the turn from bridge to bench stays open */
   [[-11.34,-8.15],[11.34,-8.15]].forEach(function(p){
@@ -4257,13 +4746,20 @@ function writeBlob(it){
   var mesh = it.cast ? blobMeshCast : blobMesh;
   if (!mesh || it.blobIndex === undefined) return;
   var gone = it.taken || it.gone;
-  /* while tumbling off a top, keep the blob on the surface it fell
-     from rather than glued under the falling item */
-  var by = (it.vy < 0 && it._blobY !== undefined)
+  /* a flying thing's blob stays on the ground under it (a blob at
+     flight height would hang in mid-air) and shrinks away as it
+     climbs (blobScale, see updateSleigh); everything else keeps
+     its blob on the surface it sits on — while tumbling off a top,
+     on the surface it fell from rather than glued under the
+     falling item */
+  var by = it.blobGround ? 0.025
+             : (it.vy < 0 && it._blobY !== undefined)
              ? it._blobY : (it.y||0) + 0.025;
+  var bScale = (it.blobScale == null) ? 1 : it.blobScale;
   if (it._bx === it.x && it._bz === it.z && it._by === by &&
-      it._bgone === gone) return;
+      it._bgone === gone && it._bscale === bScale) return;
   it._bx = it.x; it._bz = it.z; it._by = by; it._bgone = gone;
+  it._bscale = bScale;
   it._blobY = by;
   if (gone){
     _ipos.set(it.x, by, it.z);
@@ -4287,8 +4783,8 @@ function writeBlob(it){
        diameter, a wreath's is its width and half its height deep, a
        pencil's stays a long thin streak. The rest feathers out. */
     var pad = sh.footH * 0.42;
-    _iscl.set((sh.footX + pad)*it.size*1.28 + 0.012, 1,
-              (sh.footZ + pad)*it.size*1.28 + 0.012);
+    _iscl.set(((sh.footX + pad)*it.size*1.28 + 0.012) * bScale, 1,
+              ((sh.footZ + pad)*it.size*1.28 + 0.012) * bScale);
   }
   _m4.compose(_ipos, _iquat, _iscl);
   mesh.setMatrixAt(it.blobIndex, _m4);
@@ -4300,7 +4796,9 @@ function writeBlob(it){
    bench toys, the toy train...) are real collectible items placed at
    their decor spots, not fixed scenery. They are ANCHORED: they never
    move when the ball pushes them — they just wobble — until the ball
-   is big enough to roll them up. Architecture, furniture platforms,
+   is big enough to roll them up. (The toy train is anchored too, but
+   it runs its track loop under its own power; see updateTrain.)
+   Architecture, furniture platforms,
    trees and other landscape stay scenery. Each prop is sized to the
    level (clamped against the starting ball) and its effective size
    is a thin prop's volume share, so most props become rollable by
@@ -4310,7 +4808,8 @@ function writeBlob(it){
    bigger than it is — nothing visibly larger than the ball can
    ever be rolled up. Oversized props are also scaled down a
    touch so that moment still arrives before the goal.
-   Entry: [typeId, color, x, y, z, decorSize, rotY] */
+   Entry: [typeId, color, x, y, z, decorSize, rotY] (+ an optional
+   8th element: the chase loop offset, for the kitchen animals) */
 var DECOR_PROPS = {
   kitchen: [
     ['pillar',0xe2453c, 4.7,1.135,8.68,0.55,0],   /* sideboard candles */
@@ -4343,7 +4842,10 @@ var DECOR_PROPS = {
     ['book',0x2a7d4f, 3.1,0.48,-8.4,0.62,0.35],   /* book on the window seat */
     ['teddy',0xb07d4f, 9.85,0.68,6.1,0.85,-1.2],  /* teddy in the armchair */
     ['mug',0xe2453c, 9.9,0.63,7.6,0.34,0],        /* cocoa on the side table */
-    ['tinsel',0xdfe6ee, 5.45,1.135,8.22,0.55,0]   /* tinsel coil on the sideboard */
+    ['tinsel',0xdfe6ee, 5.45,1.135,8.22,0.55,0],   /* tinsel coil on the sideboard */
+    ['mouse',0x9a9a9a, 0.5,0,6.5,0.26,0, 8.5],    /* the chase: mouse ahead, cats behind — see updateChase (8th entry: loop offset, m). These decor sizes are the pre-scale base: spawnItems places the mouse at 2x and the cats at 1.25x this clamped size (CHASE_MOUSE_SCALE / CHASE_CAT_SCALE). In Kitchen 1 the doubled mouse's placed size (0.52 m) slightly exceeds a cat's (0.45 m), but the cat model is taller and as long, so it still reads as the bigger animal; in Kitchen 2/3 the cats are bigger outright */
+    ['cat',0xe8a34c, -3.5,0,6.5,0.85,0, 4.5],
+    ['cat',0x3a3a3a, -7.5,0,6.5,0.85,0, 0.5]
   ],
   garden: [
     ['plate',0xe2453c, 4.15,0.9,-4.35,0.6,0],     /* picnic fruit bowl */
@@ -4352,7 +4854,9 @@ var DECOR_PROPS = {
     ['gift',0xe2453c, 1.85,0,-2.75,0.8,0.4],      /* presents under the big tree */
     ['gift',0x3e92cc, -0.55,0,-2.75,0.66,-0.3],
     ['lantern',0xa52a24, -6.35,0.99,7.85,0.62,0], /* lantern on the snow fort */
-    ['lights',0xffd23f, -5.9,0.6,-8.1,0.55,0]     /* string lights coiled on the porch */
+    ['lights',0xffd23f, -5.9,0.6,-8.1,0.55,0],     /* string lights coiled on the porch */
+    ['reindeer',0x9a6a42, -1.2,3.2,-2.6,1.35,0],   /* the flying pair, two separate items: deer ahead, */
+    ['sleigh',0xa52a24, -1.2,3.2,-2.6,1.35,0]      /* sled behind, tow line between — see updateSleigh */
   ],
   workshop: [
     ['block',0xe2453c, -11.59,1.05,-8.4,0.64,0.5],  /* corner-platform toys */
@@ -4365,7 +4869,7 @@ var DECOR_PROPS = {
     ['gift',0x2a7d4f, 9.9,0,-6.9,0.72,1.0],
     ['gift',0xa52a24, -6.9,0,7.6,1.7,0],            /* santa sack */
     ['rockinghorse',0xd9a05b, 9.92,0,6.6,1.9,0],
-    ['train',0x2a7d4f, 8.35,0,3.4,1.35,Math.PI/2],
+    ['train',0x2a7d4f, 8.475,0.08,3.4,1.35,0],   /* runs the loop: see updateTrain */
     ['stocking',0xe2453c, 6.7,0.19,7.6,0.9,0],      /* fireplace stockings */
     ['stocking',0x2a7d4f, 7.8,0.19,7.6,0.9,0],
     ['stocking',0xf2c14e, 8.9,0.19,7.6,0.9,0],
@@ -4574,6 +5078,13 @@ function spawnItems(){
   });
   blobMesh = blobMeshCast = null;
   items = [];
+  trainItem = null;
+  sleighItem = null;
+  deerItem = null;
+  sleighTheta = 3*Math.PI/2;
+  updateTowLines();   /* no pair yet: traces hidden */
+  chaseItems = [];
+  chaseU = 0;
   itemGrid.clear();
   activeItems.clear();
   nearCache = null; nearTimer = 0;
@@ -4588,6 +5099,15 @@ function spawnItems(){
     var pType = typeById(p[0]);
     var pSize = Math.min(clamp(p[5], D0*1.1, D0*2.4),
                          3.06*D0/typeShape(pType).long);
+    /* the chase animals run at a multiple of their clamped decor
+       size (mouse 2x, cats 1.25x — see CHASE_MOUSE_SCALE): applied
+       after the clamp, so the placed size really is that many
+       times what it was in every kitchen level, and effSize,
+       longSize, blob shadow and bounce mass all scale with it */
+    if (lvl.biome==='kitchen' && p[0]==='mouse')
+      pSize *= CHASE_MOUSE_SCALE;
+    else if (lvl.biome==='kitchen' && p[0]==='cat')
+      pSize *= CHASE_CAT_SCALE;
     var pit = { type:pType, color:p[1], size:pSize,
                 effSize:pSize*0.34,
                 longSize:pSize*typeShape(pType).long,
@@ -4596,6 +5116,44 @@ function spawnItems(){
                 pushCd:0, phase:rng()*Math.PI*2, cell:0,
                 instMesh:null, instIndex:0, cast:!pType.garland,
                 anchored:true };
+    if (lvl.biome==='workshop' && p[0]==='train'){
+      /* the one decor prop that moves: seated on the track at the
+         loop's east end, ready to run (see updateTrain). Size,
+         effSize and longSize are the anchored prop's, untouched,
+         so it rolls up at the same ball diameter as before. */
+      pit.rail = { theta:0, vx:0, vz:0, bounceCd:0,
+                   cx:TRAIN_TRACK.cx, cz:TRAIN_TRACK.cz, massK:1.6 };
+      trainItem = pit;
+      placeTrain(pit, 0);
+    } else if (lvl.biome==='garden' &&
+               (p[0]==='reindeer' || p[0]==='sleigh')){
+      /* the garden's moving pair: two separate anchored props
+         seated on the flight loop at the high north point, far
+         from the spawn — deer ahead by the fixed gap, sled
+         behind (see placeSleighPair / updateSleigh). Each keeps
+         its own size, effSize and longSize from the decor clamp
+         above, so each rolls up at its own ball diameter; the
+         deer also rides deerLift above the sled's line, where
+         it sat in the old combined model. */
+      var isDeer = p[0]==='reindeer';
+      pit.rail = { theta:3*Math.PI/2, vx:0, vz:0, bounceCd:0,
+                   cx:SLEIGH_TRACK.cx, cz:SLEIGH_TRACK.cz,
+                   massK: isDeer ? 0.65 : 0.85,
+                   yOff: isDeer ? SLEIGH_TRACK.deerLift*pSize : 0 };
+      pit.blobGround = true;   /* its blob stays on the ground (see writeBlob) */
+      if (isDeer) deerItem = pit; else sleighItem = pit;
+      placeSleighPair(sleighTheta);
+    } else if (lvl.biome==='kitchen' && (p[0]==='cat' || p[0]==='mouse')){
+      /* the kitchen's moving props: seated on the chase loop at
+         their fixed offsets — mouse ahead, cats behind (see
+         updateChase). Size, effSize and longSize are the anchored
+         prop's, already scaled 2x/1.25x above. */
+      pit.rail = { chase:true, u0:p[7]||0, u:0, vx:0, vz:0, bounceCd:0,
+                   cx:CHASE_ROUTE.cx, cz:CHASE_ROUTE.cz,
+                   massK: p[0]==='mouse' ? 0.4 : 0.6 };
+      chaseItems.push(pit);
+      placeChase(pit, chaseU + pit.rail.u0);
+    }
     items.push(pit);
     gridInsert(pit);
   });
@@ -4614,6 +5172,7 @@ function spawnItems(){
         var factor = [1.7, 2.6, 1e9][f];
         var cand = [], wsum = 0;
         for (var i=0;i<pool.length;i++){
+          if (pool[i].mover) continue;   /* signature movers are decor-only, never scattered */
           var ratio = pool[i].size / target;
           if (ratio > factor || ratio < 1/factor) continue;
           var w = (pool[i].weight || 1) / (0.22 + Math.abs(Math.log(ratio)));
@@ -4690,10 +5249,21 @@ function spawnItems(){
      Every point is validated against furniture, solids, decor and
      its neighbours; a point that cannot sit cleanly falls back to
      the scatter, so a pattern never buries things in furniture. */
-  function patternPointOK(x,y,z,size){
+  function patternPointOK(x,y,z,size,type){
     if (Math.abs(x)>AX-0.35 || Math.abs(z)>AZ-0.35) return false;
     if (y===0){
       if (!startClearOK(x, z)) return false;
+      /* keep every mover's route clear of the field, by the
+         type-aware margin (see itemClearRadius): the train's
+         rails, the pair's low segment and the chase loop, so a
+         mover never runs through a stationary thing */
+      if (lvl.biome==='workshop' &&
+          trainTrackDist(x,z) < moverFlankBase([trainItem], 1.33, 0.07) +
+                                itemClearRadius(type, size)) return false;
+      if (lvl.biome==='garden' && !sleighLowClear(x,z,size,type)) return false;
+      if (lvl.biome==='kitchen' &&
+          chaseRouteDist(x,z) < moverFlankBase(chaseItems, 2) +
+                                itemClearRadius(type, size)) return false;
       var allSurf = surfaces();
       for (var i=0;i<allSurf.length;i++)
         if (surfaceContains(allSurf[i],x,z,size*0.35)) return false;
@@ -4762,7 +5332,7 @@ function spawnItems(){
         var type = typeById(def.t[i % def.t.length]);
         var pSize = slot.size*1.25 *   /* a touch bigger, so shapes read */
                     (type.garland ? GARLAND_FIELD_SCALE : 1);
-        if (!patternPointOK(x,def.y,z,pSize)){
+        if (!patternPointOK(x,def.y,z,pSize,type)){
           scatterSlots.push(slot);   /* no clean spot: scatter it */
           return;
         }
@@ -4836,7 +5406,13 @@ function spawnItems(){
       var spread = 0.45 + 0.55*frac;
       var rMin = Math.max(0, frac-0.35)*0.75;
       bestScore = -1e9;
-      for (var attempt2=0; attempt2<30; attempt2++){
+      /* 30 darts normally; if none landed clean (a big garland
+         beside a mover route has the least room), keep darting
+         rather than fall back to a spot inside a route/furniture
+         exclusion — the fallback below would clip a mover */
+      var anyValid = false;
+      for (var attempt2=0;
+           attempt2<30 || (!anyValid && attempt2<180); attempt2++){
         var ang = rng()*Math.PI*2;
         var rr = Math.sqrt(rMin*rMin + rng()*(1-rMin*rMin));
         var x = Math.cos(ang)*rr*(AX-0.7)*spread;
@@ -4864,6 +5440,22 @@ function spawnItems(){
           }
         }
         if (!startClearOK(x, z)){ valid=false; score=Math.min(score,-0.5); }
+        /* and off every mover's route (see patternPointOK) */
+        if (valid && lvl.biome==='workshop' &&
+            trainTrackDist(x,z) < moverFlankBase([trainItem], 1.33, 0.07) +
+                                  itemClearRadius(type, size)){
+          valid=false; score=Math.min(score,-0.5);
+        }
+        if (valid && lvl.biome==='garden' &&
+            !sleighLowClear(x,z,size,type)){
+          valid=false; score=Math.min(score,-0.5);
+        }
+        if (valid && lvl.biome==='kitchen' &&
+            chaseRouteDist(x,z) < moverFlankBase(chaseItems, 2) +
+                                  itemClearRadius(type, size)){
+          valid=false; score=Math.min(score,-0.5);
+        }
+        if (valid) anyValid = true;
         if (!valid) score -= 10;
         if (score>bestScore){ bestScore=score; best={x:x,y:0,z:z}; }
         if (valid && score>0.32) break;
@@ -5141,6 +5733,8 @@ function collectItem(it){
   gridRemove(it);
   activeItems.delete(it);
   writeInstance(it);   /* zero-scale: the instance vanishes */
+  if (it === deerItem || it === sleighItem)
+    updateTowLines();   /* one end rolled up: traces come off */
   collected.push({ type:it.type, color:it.color, size:it.size,
                    effSize:effSizeOf(it), longSize:longSizeOf(it) });
 
@@ -5746,11 +6340,11 @@ function finishDecorating(){
    snowfall come alive (litBoost). */
 var TOPPER_COOL = {
   star:100, angelornament:98, rocket:96, nutcracker:94, jackinbox:92,
-  snowglobe:90, teddy:88, bauble:86, bell:84, wreath:82,
+  snowglobe:90, sleigh:90, reindeer:90, teddy:88, bauble:86, bell:84, wreath:82,
   hollywreath:82, snowywreath:82, miniwreath:80, stripedornament:80,
   snowflakeornament:80, heartornament:78, icicleornament:78, gift:76,
   train:74, rockinghorse:72, robot:72, kite:70, drum:68, trumpet:68,
-  bunny:66, snowman:66, sapling:64, stocking:62, candycane:60,
+  bunny:66, snowman:66, cat:64, mouse:58, sapling:64, stocking:62, candycane:60,
   gingerbread:58, gingerbreadgirl:58, lamp:56, lantern:56, candle:52,
   pillar:52, clock:50, plant:48, ball:46, block:44, toycar:44,
   top:42, yoyo:40, mitten:38, scarf:38, birdhouse:36, sled:34
@@ -5824,6 +6418,7 @@ function startTopperPick(){
   var cands = topperCandidates();
   if (!cands.length){ finishDecorating(); return; }
   state = 'topper';
+  viewAz = clampViewAz(viewAz);
   topperFront = viewAz;
   topperIndex = 0;
   topperAngle = topperFront;
@@ -5975,10 +6570,13 @@ function confirmTopper(){
   });
   flyPts.push(new THREE.Vector3(0, TREE_H - 0.05, 0));
   topperCine.flyCurve = new THREE.CatmullRomCurve3(flyPts, false, 'centripetal');
-  /* camera: arc round and rise with it, then settle wide */
-  topperCine.endAz = topperFront + 0.6;
+  /* camera: arc round and rise with it, then settle wide — every
+     azimuth bounces back into the front half (±90°) so the arc
+     can never carry the camera behind the backdrop */
+  topperCine.endAz = bounceViewAz(topperFront + 0.6);
   var camPts = [camera.position.clone()];
-  [[topperFront+1.1, 13, 6.2],[topperFront+1.7, 9.5, 7.8],
+  [[bounceViewAz(topperFront+1.1), 13, 6.2],
+   [bounceViewAz(topperFront+1.7), 9.5, 7.8],
    [topperCine.endAz, camera.aspect < 0.8 ? 16.5 : 13, 6.4]]
   .forEach(function(p){
     camPts.push(new THREE.Vector3(Math.sin(p[0])*p[1]*0.82, p[2],
@@ -6044,7 +6642,7 @@ function updateTopperCine(dt, t){
     if (treeStarLight) treeStarLight.intensity = 105;
     topperCine.mesh.position.set(0, TREE_H - 0.05, 0);
     topperCine.mesh.scale.setScalar(topperCine.toScale);
-    viewAz = topperCine.endAz;
+    viewAz = clampViewAz(topperCine.endAz);
     viewPhi = 1.16;
     viewDist = camera.aspect < 0.8 ? 16.5 : 13;
     lastInteract = perfNow();
@@ -6052,15 +6650,39 @@ function updateTopperCine(dt, t){
   }
 }
 /* ================= cameras ================= */
+/* Stage 2 (haul / decorating / topper / viewer) is a room with a
+   backdrop wall at z = -8.5 and the tree at the origin, so the
+   camera only ever orbits the front half: azimuth ±90° (a 180°
+   sweep, camera z >= 0). Swinging further puts the camera behind
+   the backdrop and the view goes pitch black. Dragging and the
+   idle auto-sweep both bounce off the edges and head back the
+   other way, ping-ponging across the front half. */
+var VIEW_AZ_MAX = Math.PI/2;
 var viewAz = 0.55, viewPhi = 1.18, viewDist = 13, lastInteract = -10;
+var viewAzDir = 1;   /* idle sweep direction; flips at each edge */
+var viewDragDir = 1; /* drag mapping sign; flips when a drag
+                        bounces off an edge, resets each grab */
+function clampViewAz(a){ return clamp(a, -VIEW_AZ_MAX, VIEW_AZ_MAX); }
+function bounceViewAz(a){
+  /* reflect an azimuth back into the front half, reversing the
+     sweep direction so motion continues the other way */
+  while (a > VIEW_AZ_MAX || a < -VIEW_AZ_MAX){
+    if (a > VIEW_AZ_MAX){ a = 2*VIEW_AZ_MAX - a; viewAzDir = -1; }
+    else { a = -2*VIEW_AZ_MAX - a; viewAzDir = 1; }
+  }
+  return a;
+}
 function resetViewerCam(){
-  viewAz = 0.55; viewPhi = 1.16;
+  viewAz = 0.55; viewPhi = 1.16; viewAzDir = 1; viewDragDir = 1;
   viewDist = camera.aspect < 0.8 ? 16.5 : 13;
 }
 function updateViewerCam(dt, t){
   if ((state==='viewer' || state==='decorating') && !reducedMotion &&
       t - lastInteract > 4 && pointers.size===0){
-    viewAz += dt * (state==='viewer' ? 0.12 : 0.07);
+    viewAz = bounceViewAz(viewAz +
+      viewAzDir * dt * (state==='viewer' ? 0.12 : 0.07));
+  } else {
+    viewAz = bounceViewAz(viewAz);
   }
   var target = new THREE.Vector3(0, 3.05, 0);
   var sp = Math.sin(viewPhi);
@@ -6720,6 +7342,7 @@ el.addEventListener('pointerdown', function(e){
   el.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, { x:e.clientX, y:e.clientY });
   lastInteract = perfNow();
+  viewDragDir = 1;   /* each new grab starts with normal mapping */
   /* roll controls only live below the ball: a touch starting
      higher neither steers nor counts toward double-tap boost,
      and sliding down into the strip doesn't grab control */
@@ -6823,7 +7446,23 @@ el.addEventListener('pointermove', function(e){
       if (pinchDist>0) viewDist = clamp(viewDist * pinchDist/d, 6, 23);
       pinchDist = d;
     } else if (pointers.size===1){
-      viewAz -= dx*0.0055;
+      /* front half only: dragging past ±90° bounces off the
+         edge — the azimuth reflects back inside and the drag
+         mapping flips, so dragging on in the same direction
+         sweeps the camera back the other way (ping-pong)
+         instead of stopping dead at the wall. The camera
+         still never swings behind the backdrop. Remember the
+         resulting travel direction so the idle sweep carries
+         on that way, then bounces too. */
+      var nextAz = viewAz - dx*0.0055*viewDragDir;
+      while (nextAz > VIEW_AZ_MAX || nextAz < -VIEW_AZ_MAX){
+        nextAz = nextAz > VIEW_AZ_MAX
+          ? 2*VIEW_AZ_MAX - nextAz
+          : -2*VIEW_AZ_MAX - nextAz;
+        viewDragDir = -viewDragDir;
+      }
+      viewAz = nextAz;
+      if (dx !== 0) viewAzDir = -dx*viewDragDir > 0 ? 1 : -1;
       viewPhi = clamp(viewPhi - dy*0.0045, 0.45, 1.45);
     }
   }
@@ -7732,6 +8371,233 @@ function updateBarrierCharge(dt, input, fwdX, fwdZ){
   if (barrierCharge.t >= BARRIER_TOTAL) startClamber(b, landing);
 }
 
+/* ---- the running train ----
+   Advanced once per frame, inside the same gate as the roll
+   physics (see frame): it runs while the ball rolls and freezes
+   with everything else in menus, the intro fly-through, the
+   world re-scale and a clamber, so it can never run the ball
+   over while the player cannot move. Under prefers-reduced-motion
+   it stays parked on the rails — still rollable, just still.
+   One item's instance + blob rewrite per frame; the buffers it
+   touches are the small train group and the shared blob buffer,
+   whose upload the frame already pays for wobbling items. */
+function updateTrain(dt, t){
+  var it = trainItem;
+  if (!it || it.taken || it.gone) return;
+  if (reducedMotion){ it.rail.vx = it.rail.vz = 0; return; }
+  if (it.rail.bounceCd > 0) it.rail.bounceCd -= dt;
+  var p = trainTrackPoint(it.rail.theta, _trainPt);
+  var theta = it.rail.theta + TRAIN_TRACK.speed*dt/p.ds;
+  if (theta > Math.PI*2) theta -= Math.PI*2;
+  placeTrain(it, theta);
+  /* a toy's gentle bob and sway as it runs (the bonk wobble in
+     updateActiveItems overrides the sway while it lasts) */
+  it.y += Math.abs(Math.sin(t*9))*0.004;
+  it.rotX = 0;
+  it.rotZ = Math.sin(t*9)*0.012;
+  gridRelocate(it);
+  writeInstance(it);
+}
+
+/* ---- the flying reindeer + sleigh, and the chase ----
+   Advanced once per frame, inside the same gate as the roll
+   physics (see frame): they run while the ball rolls and freeze
+   with everything else in menus, the intro fly-through, the
+   world re-scale and a clamber, so they can never run the ball
+   over while the player cannot move. Under prefers-reduced-motion
+   they stay parked — still rollable, just still. One item's
+   instance + blob rewrite per frame each; the buffers they touch
+   are the small mover groups and the shared blob buffer, whose
+   upload the frame already pays for wobbling items. */
+function updateSleigh(dt, t){
+  if (!deerItem && !sleighItem) return;
+  if (reducedMotion){
+    for (var ri=0;ri<2;ri++){
+      var rit = ri ? sleighItem : deerItem;
+      if (rit && !rit.taken && !rit.gone) rit.rail.vx = rit.rail.vz = 0;
+    }
+    updateTowLines();
+    return;
+  }
+  /* advance the shared pair angle at the sled's point on the
+     loop; the deer keeps its fixed arc-length gap ahead (see
+     placeSleighPair), so both move at the same 0.8 m/s and the
+     gap never drifts — even after one of them is rolled up */
+  var p = sleighTrackPoint(sleighTheta, _sleighPt);
+  placeSleighPair(sleighTheta + SLEIGH_TRACK.speed*dt/p.ds);
+  for (var i=0;i<2;i++){
+    var it = i ? sleighItem : deerItem;
+    if (!it || it.taken || it.gone) continue;
+    if (it.rail.bounceCd > 0) it.rail.bounceCd -= dt;
+    /* a gentle bob as it flies (the deer a beat ahead of the
+       sled), nose pitched into the climb and down the dive
+       (the bonk wobble in updateActiveItems overrides it while
+       it lasts) */
+    var phase = it === deerItem ? 0.9 : 0;
+    it.y += Math.abs(Math.sin(t*7 + phase))*0.03;
+    var pp = sleighTrackPoint(it.rail.theta, _sleighPt);
+    var dyDs = (SLEIGH_TRACK.yHigh - SLEIGH_TRACK.yLow) * 0.5 *
+               Math.sin(it.rail.theta - Math.PI/2) / pp.ds;
+    it.rotX = -Math.atan(dyDs) * 0.7;
+    it.rotZ = Math.sin(t*7 + phase)*0.015;
+    /* the blob stays on the ground and shrinks away as it
+       climbs, so a high flyer casts no dark patch on the snow */
+    it.blobScale = clamp(1.15 - it.y*0.55, 0, 1);
+    gridRelocate(it);
+    writeInstance(it);
+  }
+  updateTowLines();   /* re-string after the bob */
+}
+function updateChase(dt, t){
+  if (!chaseItems.length) return;
+  if (reducedMotion){
+    for (var i=0;i<chaseItems.length;i++){
+      var ri = chaseItems[i];
+      if (ri.taken || ri.gone) continue;
+      ri.rail.vx = ri.rail.vz = 0;
+    }
+    return;
+  }
+  chaseU += CHASE_ROUTE.speed*dt;
+  if (chaseU >= CHASE_LEN) chaseU -= CHASE_LEN;
+  for (var j=0;j<chaseItems.length;j++){
+    var it = chaseItems[j];
+    if (it.taken || it.gone) continue;
+    if (it.rail.bounceCd > 0) it.rail.bounceCd -= dt;
+    placeChase(it, chaseU + it.rail.u0);
+    /* gallop bob, pitch and rock: the legs are posed mid-stride,
+       the motion comes from the body (same as the train's bob).
+       The bob scales with the animal, so the gallop reads at
+       every placed size instead of a fixed hop. */
+    it.y = Math.abs(Math.sin(t*10 + it.phase))*0.025*it.size;
+    it.rotX = Math.sin(t*10 + it.phase + 1.2)*0.06;
+    it.rotZ = Math.sin(t*10 + it.phase)*0.05;
+    gridRelocate(it);
+    writeInstance(it);
+  }
+}
+
+/* Contact test for a chase animal. The generic touch circle
+   (R + size*0.34) was sized for ordinary items; on a cat
+   (Kitchen 3: ~1.1 m long, ~0.36 m wide) it would bounce the
+   ball off empty air ~0.18 m from the cat's flank, yet let the
+   cat's nose pass through the ball head-on before triggering.
+   So the cats and mouse touch as an ellipse in their own frame:
+   semi-axis along the body is half the model's longest side,
+   across it half the footprint width, each plus the ball radius.
+   A ball whose underside is above the animal's back (jumping
+   over the mouse, rolling on a bridge over a Kitchen 1 cat)
+   does not touch it at all. Returns the shared scratch
+   {nx, nz, touch} — normal pointing ball -> mover, as the touch
+   loop's convention, and the centre distance to separate to —
+   or null when there is no contact. */
+var _chaseContact = { nx:0, nz:0, touch:0 };
+function chaseContact(it, R){
+  var sh = typeShape(it.type);
+  if (ballPos.y - R >= sh.footH * it.size) return null;
+  var fx = Math.sin(it.rotY), fz = Math.cos(it.rotY);
+  var rx = fz, rz = -fx;                 /* lateral axis */
+  var dx = ballPos.x - it.x, dz = ballPos.z - it.z;
+  var along = dx*fx + dz*fz - sh.footCZ * it.size;
+  var lat   = dx*rx + dz*rz - sh.footCX * it.size;
+  var a = sh.long  * it.size / 2 + R;
+  var b = sh.footX * it.size / 2 + R;
+  var q = (along/a)*(along/a) + (lat/b)*(lat/b);
+  if (q >= 1) return null;
+  /* outward normal: the ellipse gradient, back in world axes */
+  var ga = along/(a*a), gb = lat/(b*b);
+  var gx = ga*fx + gb*rx, gz = ga*fz + gb*rz;
+  var gl = Math.hypot(gx, gz);
+  if (gl < 1e-6){ gx = fx; gz = fz; gl = 1; }
+  _chaseContact.nx = -gx/gl;
+  _chaseContact.nz = -gz/gl;
+  /* separate to just outside where the ball already is, plus the
+     penetration depth, so a deep overlap is pushed clear in one
+     substep instead of being left inside the animal */
+  _chaseContact.touch = Math.hypot(dx, dz) +
+                        (1 - Math.sqrt(q)) * Math.min(a, b) + 0.02;
+  return _chaseContact;
+}
+
+/* A ball too small to roll a moving object up gets bounced off
+   its path by the mover's momentum — no damage, just deflection.
+   The impulse is the textbook one for a moving mass hitting a
+   free one: dv = (1+e) * mMover/(mMover+mBall) * approach,
+   along the contact normal, where approach is the closing speed
+   along that normal (mover velocity minus ball velocity), so a
+   head-on hit bounces hardest, a glancing side-swipe barely
+   nudges, and a bigger ball (mass ~ diameter cubed) shrugs off
+   what sends a small ball flying. The mover's mass is its placed
+   size cubed with a density factor (rail.massK: a metal train
+   hits harder than a wooden sleigh, a cat harder than a mouse).
+   The contact normal is blended sideways, away from the route
+   centreline, because the mover's front is rounded: even a
+   dead-centre hit deflects the ball off the route instead of
+   ploughing it along. Separation along the same blended normal
+   runs every contact substep; the impulse itself is rate-limited
+   so a ball pinned against the mover's side is shoved, not
+   launched by stacked impulses. A parked mover (reduced motion)
+   is just the old anchored solid. */
+function bounceBallOffMover(it, nx, nz, touch, t){
+  /* the touch loop's normal points ball -> mover; the bounce
+     maths wants mover -> ball */
+  nx = -nx; nz = -nz;
+  var rail = it.rail;
+  var moverSpeed = Math.hypot(rail.vx, rail.vz);
+  it.wobble = 1;
+  activeItems.add(it);
+  if (moverSpeed < 0.01){
+    ballPos.x = it.x + nx*touch;
+    ballPos.z = it.z + nz*touch;
+    ballGroup.position.copy(ballPos);
+    var vn0 = ballVel.x*nx + ballVel.z*nz;
+    if (vn0 < 0){ ballVel.x -= vn0*nx; ballVel.z -= vn0*nz; }
+  } else {
+    var fx = Math.sin(it.rotY), fz = Math.cos(it.rotY);
+    var rx = fz, rz = -fx;                 /* lateral axis */
+    var lat = (ballPos.x-it.x)*rx + (ballPos.z-it.z)*rz;
+    var side;
+    if (Math.abs(lat) > 0.05) side = lat > 0 ? 1 : -1;
+    else side = (rx*(it.x-rail.cx) +
+                 rz*(it.z-rail.cz)) >= 0 ? 1 : -1;
+    var bx = nx + rx*side*0.45, bz = nz + rz*side*0.45;
+    var bl = Math.hypot(bx, bz) || 1;
+    bx /= bl; bz /= bl;
+    ballPos.x = it.x + bx*(touch + 0.012);
+    ballPos.z = it.z + bz*(touch + 0.012);
+    ballGroup.position.copy(ballPos);
+    var approach = (rail.vx-ballVel.x)*bx + (rail.vz-ballVel.z)*bz;
+    /* a side-swipe has almost no closing speed along the normal,
+       but the train's swept body still shoves the ball aside —
+       unless the train is moving away from it */
+    if (rail.vx*nx + rail.vz*nz > -0.2)
+      approach = Math.max(approach, 0.16);
+    if (approach > 0 && rail.bounceCd <= 0){
+      rail.bounceCd = 0.35;
+      var mMover = (rail.massK || 1.6)*Math.pow(it.size, 3);
+      var mBall = Math.pow(ballD, 3);
+      var dv = Math.min(3.2,
+        1.55 * (mMover/(mMover+mBall)) * approach);
+      ballVel.x += bx*dv;
+      ballVel.z += bz*dv;
+      /* let the excess speed bleed off like the end of a boost
+         instead of being capped away next substep */
+      if (Math.hypot(ballVel.x, ballVel.z) > topSpeed())
+        boostDecay = true;
+      if (ballGrounded && dv > 0.5){
+        ballVy = Math.min(1.3, dv*0.55);   /* a little hop */
+        ballGrounded = false;
+      }
+    }
+  }
+  if (t - lastThud > 2.0 && requiredBallD(it) < ballD*3){
+    lastThud = t;
+    thudSound();
+    showToast('Too big — need ⌀' +
+              fmtSize(requiredBallD(it)).replace(' ',''));
+  }
+}
+
 /* scratch: the roll-axis quaternion used to be allocated fresh
    every physics substep (up to 8/frame) — reuse instead */
 var _rollAxis = new THREE.Vector3(), _rollQ = new THREE.Quaternion();
@@ -7894,8 +8760,16 @@ function updateRoll(dt, t){
   }
   ballGroup.position.copy(ballPos);
 
-  /* things on the floor: only the spatial-hash cells around the ball */
-  var queryR = R + 0.22;
+  /* things on the floor: only the spatial-hash cells around the ball.
+     The margin covers the biggest touch radius (R + size*0.34 for a
+     Garden 3 sleigh, Workshop 3 train / rocking horse), so a moving
+     thing is always found before it overlaps the ball, never a
+     frame late. The chase animals are the exception: a cat's
+     nose reaches ~0.54 m from its centre in Kitchen 3, outside
+     this margin when the ball is small, so they are added
+     explicitly below whenever their touch ellipse could reach
+     the ball. */
+  var queryR = R + 0.42;
   touchCandidates.length = 0;
   var cx0=Math.floor((ballPos.x-queryR)/CELL), cx1=Math.floor((ballPos.x+queryR)/CELL);
   var cz0=Math.floor((ballPos.z-queryR)/CELL), cz1=Math.floor((ballPos.z+queryR)/CELL);
@@ -7905,12 +8779,21 @@ function updateRoll(dt, t){
     for (var ai=0; ai<arr.length; ai++){
       var cand = arr[ai];
       if (cand.taken || cand.gone) continue;
+      if (cand.rail && cand.rail.chase) continue;   /* added below */
       var cdx=cand.x-ballPos.x, cdz=cand.z-ballPos.z;
       var ctouch = R + cand.size*0.34;
       var cdy = Math.abs((cand.y + cand.size*0.35) - ballPos.y);
       if (cdx*cdx+cdz*cdz < ctouch*ctouch && cdy < R + cand.size*0.5)
         touchCandidates.push(cand);
     }
+  }
+  for (var ci=0; ci<chaseItems.length; ci++){
+    var ch = chaseItems[ci];
+    if (ch.taken || ch.gone) continue;
+    var chdx = ch.x-ballPos.x, chdz = ch.z-ballPos.z;
+    var chReach = R + longSizeOf(ch)/2 + 0.05;
+    if (chdx*chdx + chdz*chdz < chReach*chReach)
+      touchCandidates.push(ch);
   }
   var itemsMovedBall = false;
   for (var i=0;i<touchCandidates.length;i++){
@@ -7919,7 +8802,18 @@ function updateRoll(dt, t){
     var dx=it.x-ballPos.x, dz=it.z-ballPos.z;
     var d=Math.hypot(dx,dz);
     var touch = R + it.size*0.34;
-    if (d >= touch) continue;
+    var nx, nz;
+    if (it.rail && it.rail.chase){
+      /* cats and mouse touch as a body-shaped ellipse, not the
+         generic circle (see chaseContact) */
+      var cc = chaseContact(it, R);
+      if (!cc) continue;
+      nx = cc.nx; nz = cc.nz; touch = cc.touch;
+    } else {
+      if (d >= touch) continue;
+      if (d > 0.0001){ nx=dx/d; nz=dz/d; }
+      else { nx=Math.cos(it.phase); nz=Math.sin(it.phase); }
+    }
     if (isRollable(it, ballD)){
       collectItem(it);
       if (state!=='roll') return;
@@ -7933,9 +8827,14 @@ function updateRoll(dt, t){
        move at all; bulky things barely budge; only light, long-thin
        things slide aside readily. Everything stays put until the
        ball is big enough to roll it up. */
-    var nx, nz;
-    if (d > 0.0001){ nx=dx/d; nz=dz/d; }
-    else { nx=Math.cos(it.phase); nz=Math.sin(it.phase); }
+    if (it.rail){
+      /* a running mover (train, deer, sleigh, cat, mouse): too big to
+         roll up (yet), so its momentum bounces the ball off
+         its route instead */
+      bounceBallOffMover(it, nx, nz, touch, t);
+      itemsMovedBall = true;
+      continue;
+    }
     var eff = effSizeOf(it);
     var moveFrac = it.anchored ? 0
       : clamp(1/(1 + Math.pow(eff*4/ballD, 3)), 0, 0.45);
@@ -8580,7 +9479,15 @@ function frame(){
     } else if (state==='roll' && !infoOpen && !settingsOpen &&
                !menuPanel.classList.contains('open')){
       if (intro.active){
-        /* opening fly-through: ball waits at spawn, camera sweeps */
+        /* opening fly-through: ball waits at spawn, camera sweeps.
+           The train runs through it — it starts at the loop's east
+           end, far from the spawn, so it cannot reach the ball
+           before the player has control. The garden pair and the
+           chase run too: the pair starts high at the north end, the
+           chase on the far side of the kitchen. */
+        updateTrain(dt, t);
+        updateSleigh(dt, t);
+        updateChase(dt, t);
         updateIntroCam(dt);
       } else if (rescaling){
         /* world re-scaling: ball frozen in the glitter while the
@@ -8589,6 +9496,11 @@ function frame(){
       } else if (clamber){
         updateClamber(dt);
       } else {
+        /* the train runs only while the ball rolls (see updateTrain);
+           the garden pair and the chase run on the same gate */
+        updateTrain(dt, t);
+        updateSleigh(dt, t);
+        updateChase(dt, t);
         /* 120 Hz physics substeps: at boost speed a frame of travel is
            split small enough that the core can never tunnel through a
            chair back or sink into a top before contact resolves */
@@ -8667,9 +9579,63 @@ window.KC = {
     return {type:i.type.id, biome:i.type.biome, color:i.color, size:i.size,
             effSize:effSizeOf(i), longSize:longSizeOf(i),
             rollable:isRollable(i, ballD), taken:i.taken, anchored:!!i.anchored,
-            pattern:!!i.pattern,
+            pattern:!!i.pattern, rail:!!i.rail,
             gone:!!i.gone, x:i.x, y:i.y, z:i.z}; }); },
+  get train(){ var it = trainItem;
+    return it ? { x:it.x, y:it.y, z:it.z, rotY:it.rotY,
+                  theta:it.rail.theta, vx:it.rail.vx, vz:it.rail.vz,
+                  speed:Math.hypot(it.rail.vx, it.rail.vz),
+                  size:it.size, taken:it.taken,
+                  rollable:isRollable(it, ballD),
+                  requiredD:requiredBallD(it) } : null; },
+  get sleigh(){ var it = sleighItem;
+    return it ? { x:it.x, y:it.y, z:it.z, rotY:it.rotY,
+                  theta:it.rail.theta, vx:it.rail.vx, vz:it.rail.vz,
+                  speed:Math.hypot(it.rail.vx, it.rail.vz),
+                  size:it.size, taken:it.taken,
+                  rollable:isRollable(it, ballD),
+                  requiredD:requiredBallD(it) } : null; },
+  get reindeer(){ var it = deerItem;
+    return it ? { x:it.x, y:it.y, z:it.z, rotY:it.rotY,
+                  theta:it.rail.theta, vx:it.rail.vx, vz:it.rail.vz,
+                  speed:Math.hypot(it.rail.vx, it.rail.vz),
+                  size:it.size, taken:it.taken,
+                  rollable:isRollable(it, ballD),
+                  requiredD:requiredBallD(it) } : null; },
+  get sleighPair(){ return {
+    theta:sleighTheta, trackSpeed:SLEIGH_TRACK.speed,
+    centreDist:(deerItem && sleighItem)
+      ? Math.hypot(deerItem.x-sleighItem.x, deerItem.z-sleighItem.z)
+      : null,
+    towVisible:towLines.length ? towLines[0].visible : false }; },
+  placeSleigh: function(theta){
+    placeSleighPair(theta);
+    [deerItem, sleighItem].forEach(function(it){
+      if (it && !it.taken){ gridRelocate(it); writeInstance(it); }
+    });
+  },
+  get chase(){ return chaseItems.map(function(it){
+    return { type:it.type.id, x:it.x, y:it.y, z:it.z, rotY:it.rotY,
+             u:it.rail.u, vx:it.rail.vx, vz:it.rail.vz,
+             speed:Math.hypot(it.rail.vx, it.rail.vz),
+             size:it.size, taken:it.taken,
+             rollable:isRollable(it, ballD),
+             requiredD:requiredBallD(it) }; }); },
+  placeChase: function(u){
+    chaseU = u;
+    chaseItems.forEach(function(it){
+      if (!it.taken){ placeChase(it, chaseU + it.rail.u0); gridRelocate(it); writeInstance(it); }
+    });
+  },
+  placeTrain: function(theta){
+    if (trainItem && !trainItem.taken){
+      placeTrain(trainItem, theta);
+      gridRelocate(trainItem);
+      writeInstance(trainItem);
+    }
+  },
   get speed(){ return Math.hypot(ballVel.x, ballVel.z); },
+  get ballVel(){ return { x:ballVel.x, y:ballVy, z:ballVel.z }; },
   get baseTopSpeed(){ return baseTopSpeed(); },
   get boostTopSpeed(){ return boostTopSpeed(); },
   get controlTopY(){ return ballControlTopY(); },
@@ -8758,6 +9724,9 @@ window.KC = {
   startRescale: startRescale,
   get cameraPos(){ return {x:camera.position.x, y:camera.position.y,
                             z:camera.position.z}; },
+  get viewAz(){ return viewAz; },
+  get viewAzDir(){ return viewAzDir; },
+  get viewDragDir(){ return viewDragDir; },
   get topperCandidates(){ return topperItems.map(function(it){
     return it.c.type.id; }); },
   get topperIndex(){ return topperIndex; },
@@ -8802,7 +9771,7 @@ window.KC = {
 })();
 </script>
 <script>
-  // PWA service worker (cache rolling-christmas-v5, see assets/sw.js;
+  // PWA service worker (cache rolling-christmas-v6, see assets/sw.js;
   // published at the site root as sw.js). Skipped inside the artifact
   // preview iframe, where there is no root sw.js to register.
   if ('serviceWorker' in navigator && window.top === window.self) {
